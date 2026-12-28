@@ -42,7 +42,8 @@ window.Phone = (tools) => {
       const bubble = document.createElement("div");
       bubble.className = "sms " + (m.me ? "me" : m.tip ? "tip" : "them");
       bubble.innerHTML = m.tip
-        ? `💡 Можно так: <b>${esc(m.text)}</b><span class="ru">${esc(m.ru)}</span>`
+        ? m.from ? C.fixHtml(m.from, { right: m.text, notes: [m.ru] })
+          : `${esc(m.label || "💡 Можно так:")} <b>${esc(m.text)}</b><span class="ru">${esc(m.ru)}</span>`
         : `${esc(m.text)}${m.me ? "" : ` <button class="say" aria-label="Прослушать">🔊</button> <button class="tr" aria-label="Перевод">🇷🇺</button><span class="ru" hidden>${esc(m.ru)}</span>`}`;
       if (!m.me && !m.tip) {
         $(".say", bubble).onclick = () => C.speak(m.text.replace(/[^\x20-\x7E]/g, ""));
@@ -53,7 +54,7 @@ window.Phone = (tools) => {
     };
     const push = m => { saved.messages.push(m); C.save(); draw(m); };
 
-    let waiting = false;
+    let waiting = false, dodged = 0;
     // собеседник «печатает» перед ответом
     const say = (text, ru, then) => {
       waiting = true;
@@ -85,6 +86,7 @@ window.Phone = (tools) => {
       done()[c.id] = Math.max(stars, done()[c.id] || 0);
       delete C.state.phone.log[c.id];
       C.track("speaking");
+      C.note("talk", "Переписка: " + c.name);
       C.save();
       G.award(first ? 40 : 10, "переписка пройдена");
       const next = PHONE[PHONE.indexOf(c) + 1];
@@ -100,15 +102,24 @@ window.Phone = (tools) => {
       input.value = "";
       push({ me: true, text });
       if (/[а-яё]/i.test(text)) { saved.mistakes++; return say("Sorry, in English please 🙂", "Извини, по-английски, пожалуйста."); }
-      const hit = match(t[5], text);
+      // сначала показываем, как написать правильно
+      const review = C.check(text);
+      const sameWords = C.normalize(text).split(" ").sort().join(" ") === C.normalize(t[3]).split(" ").sort().join(" ");
+      if (sameWords && C.normalize(text) !== C.normalize(t[3])) push({ tip: true, label: "✏️ Слова верные, порядок другой. Правильно так:", text: t[3], ru: "Кто → что делает → остальное." });
+      else if (review.notes.length) push({ tip: true, label: "✏️ Правильно вот так:", from: text, text: review.right, ru: review.notes.join(" ") });
+      const hit = match(t[5], review.right) || match(t[5], text);
       if (!hit) {
         saved.mistakes++;
+        dodged++;
         G.miss();
-        return say("Sorry, I didn't get that. What do you mean?", "Прости, не понял(а). Что ты имеешь в виду?");
+        // второй уход от темы подряд — показываем пример ответа
+        if (dodged > 1) push({ tip: true, label: "💡 Ответить можно так:", text: t[3], ru: t[4] });
+        return say(`Hey, don't change the subject 😄 I asked: "${t[0]}"`, `Не уклоняйся от темы. Мой вопрос: ${t[1]} (${t[2].toLowerCase()})`);
       }
+      dodged = 0;
       G.hit(8);
       // показываем естественный вариант, если написано иначе
-      if (C.normalize(text) !== C.normalize(t[3])) push({ tip: true, text: t[3], ru: t[4] });
+      if (!review.notes.length && !sameWords && C.normalize(text) !== C.normalize(t[3])) push({ tip: true, text: t[3], ru: t[4] });
       saved.i++;
       const following = c.turns[saved.i];
       say(hit[0], hit[1], () => {

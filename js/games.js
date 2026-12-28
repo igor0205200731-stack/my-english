@@ -119,6 +119,9 @@ window.Games = (tools) => {
   }
 
   const back = key => `<a class="back" href="#games/${key}">← Уровни</a>`;
+  // «слово — перевод» для любого варианта, английского или русского
+  const meaning = x => { const w = WORDS.find(v => v.en === x || v.ru === x); return w ? `${w.en} — ${w.ru}` : x; };
+  const ORDER = "Порядок в английском: кто → что делает → остальное. В вопросе помощник (do, is, can) идёт первым.";
 
   function finish(key, level, score, stars, title, note) {
     const games = C.state.games;
@@ -129,6 +132,7 @@ window.Games = (tools) => {
     }
     games[key] = Math.max(score, games[key] || 0);
     C.track("games");
+    if (stars) C.note("game", `${GAMES[key].title}, уровень ${level.n}`);
     C.save();
     if (stars) G.award(10 + stars * 10, "уровень игры");
     const next = stars && level.n < TOTAL;
@@ -206,6 +210,8 @@ window.Games = (tools) => {
           }
         } else {
           busy = true;
+          const a = words[first.t.i], c = words[t.i];
+          G.fix({ yours: `${first.t.text} и ${t.text} — не пара`, right: `${a.en} — ${a.ru}`, why: `А ${c.en} — это «${c.ru}».` });
           setTimeout(() => {
             for (const x of [first.b, b]) { x.classList.remove("up"); x.innerHTML = "<span>❄</span>"; }
             busy = false;
@@ -261,6 +267,10 @@ window.Games = (tools) => {
         const settle = (ok, button) => {
           if (done) return;
           done = true;
+          if (!ok) {
+            const tapped = button && button.classList.contains("wrong") ? options[[...flakes.children].indexOf(button)] : null;
+            G.fix({ yours: tapped && `${tapped.en} — это «${tapped.ru}»`, right: `${w.en} — ${w.ru}`, why: tapped ? "" : "Снежинка упала. Запомни это слово." });
+          }
           const basket = $("#basket");
           if (basket.querySelector("p")) basket.innerHTML = "";
           basket.insertAdjacentHTML("afterbegin", `<span class="catch ${ok ? "ok" : "no"}"><b>${esc(w.en)}</b> ${esc(w.ru)}</span>`);
@@ -322,7 +332,13 @@ window.Games = (tools) => {
       }, 1000);
       on("[data-a]", b => {
         if (left <= 0) return;
-        if ((b.dataset.a === "1") === truth) { score++; G.sound([784]); } else { score = Math.max(0, score - 1); G.sound([220]); }
+        if ((b.dataset.a === "1") === truth) { score++; G.sound([784]); }
+        else {
+          score = Math.max(0, score - 1);
+          G.sound([220]);
+          const word = $("#en").textContent, shown = $("#ru").textContent;
+          G.fix({ yours: truth ? "" : `«${shown}» — это не ${word}`, right: meaning(word) });
+        }
         $("#score").textContent = "⭐ " + score;
         next();
       });
@@ -358,7 +374,13 @@ window.Games = (tools) => {
           on("[data-k]", b => {
             const k = Number(b.dataset.k);
             // принимаем только следующую верную букву
-            if (mix[k].toLowerCase() !== w.en[chosen.length].toLowerCase()) { missed = true; b.classList.add("wrong"); G.sound([220]); return; }
+            if (mix[k].toLowerCase() !== w.en[chosen.length].toLowerCase()) {
+              if (!missed) G.fix({ yours: `${w.en.slice(0, chosen.length)}${mix[k]}…`, right: w.en, why: `«${w.ru}» пишется так: ${[...w.en].join(" · ")}` });
+              missed = true;
+              b.classList.add("wrong");
+              G.sound([220]);
+              return;
+            }
             chosen.push(k);
             G.sound([523 + chosen.length * 60]);
             draw();
@@ -402,6 +424,7 @@ window.Games = (tools) => {
         done = true;
         clearTimeout(timer);
         const ok = picked === q.correct;
+        if (!ok) G.fix({ yours: picked && meaning(picked), right: meaning(q.correct), why: q.why || (picked ? "" : "Время вышло.") });
         stage.querySelectorAll("[data-k]").forEach(b => {
           b.disabled = true;
           const value = q.options[Number(b.dataset.k)];
@@ -485,6 +508,7 @@ window.Games = (tools) => {
           html: `<div class="prompt"><b>Что не из темы?</b><span class="muted">Три слова — «${esc(w.title)}»</span></div>`,
           options: all.map(x => x.en),
           correct: stranger.en,
+          why: `Лишнее слово из темы «${stranger.title}», остальные из темы «${w.title}».`,
           after: all.map(x => `<b>${esc(x.en)}</b> ${esc(x.ru)}`).join(" · ")
         };
       });
@@ -514,6 +538,7 @@ window.Games = (tools) => {
         on("[data-w]", b => {
           // одинаковые слова взаимозаменяемы
           if (tokens[Number(b.dataset.w)] !== tokens[placed]) {
+            G.fix({ yours: `${tokens.slice(0, placed).join(" ")} ${tokens[Number(b.dataset.w)]}`.trim(), right: sentence, why: ORDER });
             lives--;
             $("#lives").textContent = "❤️".repeat(lives);
             b.classList.add("wrong");
@@ -551,7 +576,8 @@ window.Games = (tools) => {
           mask();
           document.removeEventListener("keydown", typed);
           document.querySelectorAll(".keys button").forEach(b => b.disabled = true);
-          if (ok) { saved++; G.sound([659, 988, 1319]); C.speak(w.en); } else { lives--; G.sound([220]); }
+          if (ok) { saved++; G.sound([659, 988, 1319]); C.speak(w.en); }
+          else { lives--; G.sound([220]); G.fix({ right: `${w.en} — ${w.ru}`, why: `Пишется так: ${[...w.en].join(" · ")}` }); }
           $("#fb").innerHTML = `<div class="verdict ${ok ? "good" : "bad"}"><div class="answer">${esc(w.en)} = ${esc(w.ru)}</div><button class="primary" id="go">Дальше →</button></div>`;
           $("#go").onclick = () => { i++; next(); };
           $("#go").focus();

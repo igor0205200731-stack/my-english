@@ -131,6 +131,63 @@ window.Game = (() => {
     award(n, why);
   }
 
+  /* ---------- Неделя, сундук и заморозка ---------- */
+  const FREEZE_PRICE = 50, FREEZE_MAX = 2;
+
+  function weekHtml() {
+    C.useFreezes();
+    const s = C.state, xp = C.today().xp || 0, opened = s.chest === C.day(), ready = xp >= DAILY_GOAL && !opened;
+    const monday = -((new Date(C.day()).getUTCDay() + 6) % 7);
+    const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((name, k) => {
+      const offset = monday + k, key = C.day(offset);
+      const [art, cls] = C.didStudy(key) ? ["🔥", "did"] : s.frozen[key] ? ["❄️", "ice"] : ["", ""];
+      return `<span class="${cls} ${offset === 0 ? "now" : ""}"><i>${art}</i>${name}</span>`;
+    }).join("");
+    return `<section class="card streak-week">
+      <div class="sw-top"><h3>🔥 Серия: ${C.streak()} дн.</h3><span>💎 ${s.gems} · ❄️ ${s.freezes}</span></div>
+      <div class="sw-days">${days}</div>
+      <div class="daybox ${ready ? "ready" : ""}"><i>${opened ? "✅" : "🎁"}</i>
+        <div><b>${opened ? "На сегодня всё! 🎉" : ready ? "Сундук дня готов!" : "Сундук дня"}</b>
+        ${opened ? `<span>Новый сундук в 00:00 по МСК, ${left()}. Заниматься дальше можно, XP идут.</span>` : ready ? "" : `<span>ещё ${DAILY_GOAL - xp} XP</span><div class="bar"><i style="width:${xp / DAILY_GOAL * 100}%"></i></div>`}</div>
+        ${ready ? `<button class="primary" id="open-chest">Открыть</button>` : ""}</div>
+      <button id="buy-freeze" ${s.gems < FREEZE_PRICE || s.freezes >= FREEZE_MAX ? "disabled" : ""}>❄️ Заморозка серии за ${FREEZE_PRICE} 💎</button>
+      <a class="btn" href="#pet">🐧 Потратить на пингвина</a>
+      <p class="muted small">Пропустишь день — заморозка сохранит серию. Больше ${FREEZE_MAX} не накопить.</p>
+    </section>`;
+  }
+
+  const redraw = () => window.dispatchEvent(new Event("hashchange"));
+  function left() {
+    const minutes = Math.ceil(C.untilMidnight() / 60000);
+    return `через ${Math.floor(minutes / 60)} ч ${minutes % 60} мин`;
+  }
+  // ровно в полночь по Москве открытая главная сама покажет новый день
+  let shownDay = C.day();
+  setInterval(() => {
+    if (C.day() === shownDay) return;
+    shownDay = C.day();
+    if (!location.hash || location.hash === "#home") { redraw(); window.Report.morning(); }
+  }, 1000);
+  document.addEventListener("click", e => {
+    const s = C.state;
+    if (e.target.closest("#open-chest") && s.chest !== C.day() && (C.today().xp || 0) >= DAILY_GOAL) {
+      const gems = 20 + Math.floor(Math.random() * 4) * 5;
+      s.chest = C.day();
+      s.gems += gems;
+      C.save();
+      redraw();
+      party();
+      sound([523, 659, 784, 1047]);
+      toast("🎁", `+${gems} 💎 из сундука`, "Ты держишь слово. Так и надо!");
+    } else if (e.target.closest("#buy-freeze") && s.gems >= FREEZE_PRICE && s.freezes < FREEZE_MAX) {
+      s.gems -= FREEZE_PRICE;
+      s.freezes++;
+      C.save();
+      redraw();
+      toast("❄️", "Заморозка куплена", "Один пропущенный день не порвёт серию.");
+    }
+  });
+
   /* ---------- Отображение ---------- */
   function refresh() {
     if (window.Rail) window.Rail();
@@ -185,17 +242,22 @@ window.Game = (() => {
   }
 
   // Праздничный экран после уровня: сам переносит на карту, где пройденное отмечено.
-  function done({ title, sub = "", stars, cheer, to, from, next }) {
-    document.getElementById("done")?.remove();
+  // Если есть отчёт, экран не закрывается сам: его надо успеть прочитать.
+  function done({ title, sub = "", stars, cheer, to, from, next, report, back = "На карту", stay = true }) {
+    document.getElementById("celebrate")?.remove();
     const box = document.createElement("div");
-    box.id = "done";
+    box.id = "celebrate";
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
     box.innerHTML = `<div class="done-card"><div class="done-seal">✓</div><h2></h2><p class="done-sub"></p>
       ${stars ? `<div class="stars">${[1, 2, 3].map(x => `<i class="${x <= stars ? "lit" : ""}">★</i>`).join("")}</div>` : ""}
       <div class="done-cheer" hidden><b></b><span></span></div>
-      <div class="row center">${next ? `<button class="primary" data-go="next"></button>` : ""}<button class="${next ? "" : "primary"}" data-go="map">На карту</button></div>
-      <div class="done-timer"><i></i></div><small class="muted">Сейчас вернёмся на карту. <button class="ghost" data-go="stay">Остаться</button></small></div>`;
+      <div class="row center">${next ? `<button class="primary" data-go="next"></button>` : ""}<button class="${next ? "" : "primary"}" data-go="map">${back}</button>${report && stay ? `<button data-go="stay">Остаться</button>` : ""}</div>
+      ${report ? "" : `<div class="done-timer"><i></i></div><small class="muted">Сейчас вернёмся на карту. <button class="ghost" data-go="stay">Остаться</button></small>`}</div>`;
+    if (report) {
+      box.querySelector(".done-card").classList.add("with-report");
+      box.querySelector(".done-sub").insertAdjacentHTML("afterend", `<div class="done-report">${report}</div>`);
+    }
     box.querySelector("h2").textContent = title;
     box.querySelector(".done-sub").textContent = sub;
     if (cheer) {
@@ -206,10 +268,12 @@ window.Game = (() => {
     }
     if (next) box.querySelector('[data-go="next"]').textContent = next.label;
     document.body.append(box);
-    party();
+    // над отчётом ничего не должно летать, иначе его не прочитать
+    if (report) document.querySelectorAll(".confetti, .xp-pop").forEach(x => x.remove());
+    else party();
     sound([523, 659, 784, 1047]);
 
-    let timer = setTimeout(() => go("map"), 4500);
+    let timer = report ? null : setTimeout(() => go("map"), 4500);
     const close = () => {
       clearTimeout(timer);
       window.removeEventListener("hashchange", close);
@@ -237,8 +301,29 @@ window.Game = (() => {
     });
     window.addEventListener("hashchange", close);
     document.addEventListener("keydown", key);
-    box.querySelector("button.primary").focus();
+    box.querySelector("button.primary").focus({ preventScroll: true });
   }
 
-  return { done, road, rank, award, hit, miss, daily, party, sound, refresh, dailyHtml, badgesHtml };
+  // Плашка сверху: что было не так и как правильно. Не мешает играть, закрывается касанием.
+  let fixTimer;
+  function fix({ yours, right, why }) {
+    let box = document.getElementById("fix");
+    if (!box) {
+      box = document.createElement("button");
+      box.id = "fix";
+      box.type = "button";
+      box.setAttribute("aria-live", "polite");
+      box.onclick = () => box.remove();
+      document.body.append(box);
+      window.addEventListener("hashchange", () => document.getElementById("fix")?.remove());
+    }
+    box.innerHTML = `<span class="fix-yours" hidden></span><span class="fix-right">✅ <b></b></span><small hidden></small>`;
+    if (yours) { const y = box.querySelector(".fix-yours"); y.hidden = false; y.textContent = "❌ " + yours; }
+    box.querySelector("b").textContent = right;
+    if (why) { const w = box.querySelector("small"); w.hidden = false; w.textContent = why; }
+    clearTimeout(fixTimer);
+    fixTimer = setTimeout(() => box.remove(), 5000);
+  }
+
+  return { fix, done, road, rank, award, hit, miss, daily, party, sound, refresh, dailyHtml, weekHtml, badgesHtml };
 })();

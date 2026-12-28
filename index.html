@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Мой английский</title>
 <script>
 // если файл не догрузился (слабый интернет), предлагаем обновить страницу вместо пустого экрана
@@ -24,39 +24,94 @@
   }, true);
 })();
 </script>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
+<div id="splash" role="status">
+  <img src="img/mascot.svg" alt="">
+  <p class="s-streak" id="s-streak" hidden></p>
+  <b id="s-en">Small steps every day.</b>
+  <span id="s-ru">Маленькие шаги каждый день.</span>
+  <div class="s-bar"><i></i></div>
+  <small id="s-tip">Заряжаемся на английский…</small>
+</div>
+<script>
+(function () {
+  var box = document.getElementById("splash"), since = Date.now();
+  var lines = [
+    ["One day or day one? You decide.", "«Когда-нибудь» или «день первый»? Решаешь ты."],
+    ["Your future self is watching.", "Ты из будущего смотрит на тебя и ждёт."],
+    ["Ten minutes today beat zero.", "Десять минут сегодня лучше, чем ноль."],
+    ["Mistakes mean you are trying.", "Ошибки значат, что ты пробуешь."],
+    ["The world speaks English. So will you.", "Мир говорит по-английски. И ты будешь."],
+    ["Discipline today, freedom tomorrow.", "Дисциплина сегодня — свобода завтра."],
+    ["You are closer than yesterday.", "Сегодня ты ближе, чем вчера."],
+    ["Start now. Get better as you go.", "Начни сейчас, лучше станешь по дороге."]
+  ];
+  var tips = ["Заряжаемся на английский…", "Греем слова на морозе…", "Готовим твой маршрут…", "Ещё секунда — и в бой!"];
+  var line = lines[Math.floor(Math.random() * lines.length)];
+  document.getElementById("s-en").textContent = line[0];
+  document.getElementById("s-ru").textContent = line[1];
+  var step = 0, timer = setInterval(function () { document.getElementById("s-tip").textContent = tips[++step % tips.length]; }, 900);
+  function hide() {
+    if (!box) return;
+    var gone = box; box = null;
+    clearInterval(timer);
+    gone.className = "bye";
+    setTimeout(function () { gone.remove(); }, 450);
+  }
+  try {
+    var saved = JSON.parse(localStorage.getItem("my-english-v1")), count = 0, studied = function (back) {
+      // день по Москве, как во всём приложении
+      var day = saved.days[new Date(Date.now() + 108e5 - back * 864e5).toISOString().slice(0, 10)];
+      return !!day && day.words + day.grammar + day.listening + day.speaking + (day.videos || 0) + (day.games || 0) + (day.phrases || 0) > 0;
+    };
+    for (var back = studied(0) ? 0 : 1; studied(back); back++) count++;
+    if (count) {
+      var badge = document.getElementById("s-streak");
+      badge.textContent = "🔥 " + count + " дн. подряд — не прерывай!";
+      badge.hidden = false;
+    }
+  } catch (e) {}
+  box.onclick = hide;
+  // дольше трёх секунд не держим; если что-то не догрузилось, всё равно убираем
+  addEventListener("load", function () { setTimeout(hide, Math.max(0, 2800 - (Date.now() - since))); });
+  setTimeout(hide, 9000);
+})();
+</script>
 <header class="side">
   <a class="logo" href="#home"><i>En</i><span>Мой<br>английский</span></a>
   <div class="hud" id="hud"></div>
   <nav id="nav">
     <a href="#home" style="--c:var(--lime)"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg>Сегодня</a>
+    <a href="#pet" style="--c:var(--cyan)"><svg viewBox="0 0 24 24"><path d="M12 3c-4 0-5 4-5 9s2 8 5 8 5-3 5-8-1-9-5-9zM7 12l-3 4M17 12l3-4M10 9h.01M14 9h.01M11 12h2"/></svg>Мой пингвин</a>
+    <p class="nav-group">Учить</p>
     <a href="#course" style="--c:var(--amber)"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/></svg>Курс-игра</a>
-    <a href="#video" style="--c:var(--pink)"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg>Видео</a>
-    <a href="#games" style="--c:var(--violet)"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 014 4v2a3 3 0 01-5 2l-1-1H9l-1 1a3 3 0 01-5-2v-2a4 4 0 014-4zM7 11v3M5.500 12.500h3M16 12h.01M18 13.500h.01"/></svg>Игры</a>
     <a href="#path" style="--c:var(--lime)"><svg viewBox="0 0 24 24"><path d="M5 21V4m0 0h12l-2.5 4L17 12H5"/></svg>Маршрут</a>
     <a href="#words" style="--c:var(--violet)"><svg viewBox="0 0 24 24"><path d="M4 7h12v13H4zM8 7V4h12v13h-4"/></svg>Слова</a>
     <a href="#grammar" style="--c:var(--amber)"><svg viewBox="0 0 24 24"><path d="M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3"/></svg>Грамматика</a>
+    <a href="#reading" style="--c:var(--green)"><svg viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"/></svg>Чтение</a>
+    <a href="#games" style="--c:var(--violet)"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 014 4v2a3 3 0 01-5 2l-1-1H9l-1 1a3 3 0 01-5-2v-2a4 4 0 014-4zM7 11v3M5.500 12.500h3M16 12h.01M18 13.500h.01"/></svg>Игры</a>
+    <p class="nav-group">Слушать и смотреть</p>
+    <a href="#video" style="--c:var(--pink)"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg>Видео</a>
+    <a href="#songs" style="--c:var(--pink)"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 9l11-2M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Слушай</a>
     <a href="#listening" style="--c:var(--cyan)"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h4v6H5a1 1 0 01-1-1zM20 14h-4v6h3a1 1 0 001-1z"/></svg>Аудирование</a>
+    <p class="nav-group">Говорить</p>
     <a href="#speaking" style="--c:var(--coral)"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3"/></svg>Разговор</a>
     <a href="#live" style="--c:var(--coral)"><svg viewBox="0 0 24 24"><path d="M3 5h13v9H9l-4 3v-3H3zM16 9h5v9h-2v3l-4-3h-4v-4"/></svg>Живая речь</a>
-    <a href="#reading" style="--c:var(--green)"><svg viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"/></svg>Чтение</a>
+    <p class="nav-group">Моё</p>
+    <a href="#report" style="--c:var(--cyan)"><svg viewBox="0 0 24 24"><path d="M7 4h10v17H7zM10 9h4M10 13h4M10 17h2"/></svg>Отчёты</a>
     <a href="#teach" style="--c:var(--pink)"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6"/></svg>Преподавание</a>
     <a href="#business" style="--c:var(--green)"><svg viewBox="0 0 24 24"><path d="M3 8h18v12H3zM8 8V5h8v3M3 13h18M12 11v4"/></svg>Бизнес-квест</a>
     <a href="#settings" style="--c:var(--muted)"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg>Настройки</a>
   </nav>
+  <button id="ambient" type="button"></button>
   <button id="theme" type="button"></button>
 </header>
 <div class="snow" id="snow" aria-hidden="true"></div>
 <div class="land" aria-hidden="true"></div>
 <div class="layout">
 <main>
-  <aside class="why" id="why" hidden>
-    <img src="img/window.svg" alt="">
-    <div><b id="why-en"></b><span id="why-ru"></span><em id="why-goal"></em></div>
-    <button id="why-say" type="button" title="Прослушать фразу">🔊</button>
-  </aside>
   <div id="app"><noscript>Включи JavaScript, чтобы платформа работала.</noscript></div>
 </main>
 <aside class="rail" id="rail" aria-label="Мой день"></aside>
@@ -70,11 +125,14 @@
 <script src="data/ru.js?v=2"></script>
 <script src="data/live.js?v=2"></script>
 <script src="data/business.js?v=2"></script>
-<script src="data/videos.js?v=2"></script>
+<script src="data/videos.js?v=13"></script>
 <script src="data/videos_more.js?v=2"></script>
 <script src="data/videos_extra.js?v=2"></script>
 <script src="data/videos_extra2.js?v=2"></script>
 <script src="data/videos_extra3.js?v=2"></script>
+<script src="data/videos_growth.js?v=16"></script>
+<script src="data/video_topics.js?v=15"></script>
+<script src="data/songs.js?v=7"></script>
 <script src="data/words2.js?v=2"></script>
 <script src="data/hard.js?v=2"></script>
 <script src="data/more.js?v=2"></script>
@@ -82,14 +140,19 @@
 <script src="data/more_live.js?v=2"></script>
 <script src="data/business_why.js?v=2"></script>
 <script src="data/phone.js?v=2"></script>
-<script src="js/core.js?v=2"></script>
-<script src="js/game.js?v=2"></script>
-<script src="js/live.js?v=2"></script>
-<script src="js/course.js?v=2"></script>
+<script src="js/core.js?v=32"></script>
+<script src="js/game.js?v=30"></script>
+<script src="js/live.js?v=29"></script>
+<script src="js/shop.js?v=32"></script>
+<script src="js/report.js?v=29"></script>
+<script src="js/course.js?v=33"></script>
 <script src="js/business.js?v=2"></script>
-<script src="js/video.js?v=2"></script>
-<script src="js/games.js?v=2"></script>
-<script src="js/phone.js?v=2"></script>
-<script src="js/app.js?v=2"></script>
+<script src="js/video.js?v=29"></script>
+<script src="js/games.js?v=29"></script>
+<script src="js/phone.js?v=29"></script>
+<script src="js/songs.js?v=29"></script>
+<script src="js/app.js?v=30"></script>
+<script src="js/ambient.js?v=24"></script>
+<script src="js/mobile.js?v=30"></script>
 </body>
 </html>

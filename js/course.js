@@ -15,7 +15,7 @@ window.Course = (tools) => {
       const part = rows.slice(k * 5, k * 5 + 5);
       chunks.push({
         id: `${topic.id}-${k}`, topic, part: k + 1,
-        words: part.map(([en, ru, ex]) => add("w:" + en, { kind: "word", en, ru, ex, exRu: RU[ex] })),
+        words: part.map(([en, ru, ex]) => add("w:" + en, { kind: "word", en, ru, ex, exRu: RU[ex], cefr: topic.level })),
         sents: part.map(([, , ex]) => sentence(ex, RU[ex]))
       });
     }
@@ -46,6 +46,16 @@ window.Course = (tools) => {
     });
     if (c < 2) while (lesson < GRAMMAR.length) grammar();
   });
+
+  // Уровень языка каждого уровня курса: по словам, идущим перед ним.
+  const CEFR = [["A1", "С нуля"], ["A2", "Знаю азы"], ["B1", "Средний"], ["B2", "Уверенный"]];
+  const RANK = ["A1", "A2", "B1", "B2", "C1"];
+  let band = RANK[0];
+  for (const l of LEVELS) {
+    if (l.kind === "words") band = chunks[l.chunk].topic.level;
+    if (l.kind === "boss") band = chunks[l.upto].topic.level;
+    l.cefr = band;
+  }
 
   /* ---------- Задания ---------- */
   const tokens = s => s.replace(/[.!?,]+(?=\s|$)/g, "").split(/\s+/).filter(x => x && x !== "→");
@@ -109,7 +119,10 @@ window.Course = (tools) => {
 
   /* ---------- Прохождение ---------- */
   const state = () => C.state.course;
-  const nextIndex = () => { const i = LEVELS.findIndex(l => !state().stars[l.id]); return i < 0 ? LEVELS.length - 1 : i; };
+  // Ниже выбранного старта уровни открыты, но проходить их не обязательно.
+  const from = () => state().from || "A1";
+  const skipped = l => RANK.indexOf(l.cefr) < RANK.indexOf(from());
+  const nextIndex = () => { const i = LEVELS.findIndex(l => !state().stars[l.id] && !skipped(l)); return i < 0 ? LEVELS.length - 1 : i; };
 
   function start(level) {
     const old = state().session;
@@ -120,10 +133,31 @@ window.Course = (tools) => {
     play(level);
   }
 
+  const HEARTS = 5, REFILL = 30, LEVEL_GEMS = 5;
+  const heartsOf = s => s.hearts === undefined ? HEARTS : s.hearts;
+
+  // Жизни кончились: уровень не засчитан, начинать заново.
+  function outOfHearts(level) {
+    render(`<div class="card flash"><img class="mascot" src="${window.Shop.src()}" alt=""><h2>Жизни кончились 💔</h2>
+      <p class="muted">Ничего страшного: ошибки записаны в «Мои ошибки». Разбери их и пройди уровень заново.</p>
+      <div class="row center"><button class="primary" id="refill" ${C.state.gems >= REFILL ? "" : "disabled"}>❤️ Вернуть 3 жизни за ${REFILL} 💎</button></div>
+      <p class="muted small">У тебя ${C.state.gems} 💎</p>
+      <div class="row center"><button id="again">↻ Заново, ${HEARTS} жизней</button><a class="btn" href="#course/errors">🛠️ Разобрать ошибки</a><a class="btn" href="#course">Карта</a></div></div>`);
+    $("#again").onclick = () => { state().session = null; C.save(); start(level); };
+    $("#refill").onclick = () => {
+      if (C.state.gems < REFILL) return;
+      C.state.gems -= REFILL;
+      state().session.hearts = 3;
+      C.save();
+      play(level);
+    };
+  }
+
   const speed = level => level.c === 2 ? Math.max(C.state.rate, 1.1) : C.state.rate;
 
   function play(level) {
     const s = state().session;
+    if (level.kind !== "errors" && heartsOf(s) <= 0) return outOfHearts(level);
     if (s.rules) {
       render(`<a class="back" href="#course">← Курс</a><h1>✏️ Сначала правило</h1>
         <div class="rules">${level.lesson.rules.map(([tag, formula, ex]) => `<div class="rule"><em>${esc(tag)}</em><b>${esc(formula)}</b><button data-say="${esc(ex)}">${esc(ex)} 🔊</button><span class="ru">${esc(RU[ex] || "")}</span></div>`).join("")}</div>
@@ -168,27 +202,36 @@ window.Course = (tools) => {
     state().session = null;
     C.track(level.kind === "gram" ? "grammar" : "words", 1);
     if (first) C.track("levels", 1); // для внешнего отчёта: сколько новых уровней за день
+    if (first) C.state.gems += LEVEL_GEMS;
+    C.note("level", `Уровень ${LEVELS.indexOf(level) + 1}: ${level.title}`);
+    if (level.kind !== "gram" && chunks[level.chunk]) for (const id of chunks[level.chunk].words) C.learn(ITEMS[id].en, ITEMS[id].ru);
     C.save();
+    const grown = window.Shop.grow();
     G.award(first ? 30 + stars * 10 : 10, "уровень пройден");
-    const n = LEVELS.indexOf(level), next = LEVELS[n + 1];
+    const n = LEVELS.indexOf(level);
+    const next = skipped(level) ? LEVELS[n + 1] : LEVELS.slice(n + 1).find(l => !skipped(l));
+    const after = next && LEVELS.indexOf(next) + 1;
     render(`<div class="card flash"><div class="stars">${[1, 2, 3].map(x => `<i class="${x <= stars ? "lit" : ""}">★</i>`).join("")}</div>
       <h2>Уровень ${n + 1} пройден!</h2><p class="muted">Ошибок: ${s.mistakes}</p>
-      <div class="row center">${next ? `<a class="btn primary" href="#course/${next.id}">Уровень ${n + 2} →</a>` : ""}<a class="btn" href="#course">Карта</a></div></div>`);
+      <div class="row center">${next ? `<a class="btn primary" href="#course/${next.id}">Уровень ${after} →</a>` : ""}<a class="btn" href="#course">Карта</a></div></div>`);
     G.done({
-      title: `Уровень ${n + 1} пройден!`, sub: `Ошибок: ${s.mistakes}`, stars, to: "#course", from: "#course/" + level.id,
-      next: next && { href: "#course/" + next.id, label: `Уровень ${n + 2} →` }
+      title: `Уровень ${n + 1} пройден!`, sub: `Ошибок: ${s.mistakes}${first ? ` · +${LEVEL_GEMS} 💎` : ""}${grown ? ` · 🐧 Пингвин вырос: ${grown}!` : ""}`, stars, to: "#course", from: "#course/" + level.id,
+      next: next && { href: "#course/" + next.id, label: `Уровень ${after} →` }
     });
   }
 
   function options(item, field) {
-    const pool = shuffle(Object.values(ITEMS).filter(x => x.kind === item.kind && x[field] !== item[field])).map(x => x[field]);
+    const all = Object.values(ITEMS).filter(x => x.kind === item.kind && x[field] !== item[field]);
+    // неверные варианты берём из слов того же уровня, чтобы ответ не угадывался сам
+    const near = item.cefr ? all.filter(x => x.cefr === item.cefr) : [];
+    const pool = shuffle(near.length > 8 ? near : all).map(x => x[field]);
     return shuffle([item[field], ...[...new Set(pool)].slice(0, 3)]);
   }
 
   function ask(level, t) {
     const s = state().session, item = ITEMS[t.id], f = t.f, n = LEVELS.indexOf(level);
     const say = () => C.speak(item.en, speed(level));
-    const head = (title) => `<div class="game-top"><a class="back" href="#course">✕</a><div class="bar big"><i style="width:${s.i / s.tasks.length * 100}%"></i></div><b>${n < 0 ? "🛠️" : n + 1}</b></div>
+    const head = (title) => `<div class="game-top"><a class="back" href="#course">✕</a><div class="bar big"><i style="width:${s.i / s.tasks.length * 100}%"></i></div>${level.kind === "errors" ? "" : `<span class="hearts" aria-label="Жизни">❤️ ${heartsOf(s)}</span>`}<b>${n < 0 ? "🛠️" : n + 1}</b></div>
       <p class="eyebrow">${level.kind === "errors" ? "🛠️ Работа над ошибками" : s.phase === "fix" ? "🔁 Закрепление" : CIRCLES[level.c][1] + " " + CIRCLES[level.c][0]}</p><h2 class="ask">${title}</h2>`;
     const big = (text, sub = "") => `<div class="prompt"><b>${esc(text)}</b>${sub}</div>`;
     const listenButton = `<div class="row center"><button class="primary listen" id="play">🔊</button><button id="slow">🐢</button></div>`;
@@ -224,14 +267,22 @@ window.Course = (tools) => {
     const answered = (ok, gaveUp, your = "") => {
       if (done) return;
       done = true;
+      const before = (state().errors || []).find(x => x.id === t.id);
       const errors = (state().errors || []).filter(x => x.id !== t.id);
-      if (!ok) errors.push({ id: t.id, f: t.f, your: String(your).slice(0, 200) });
+      if (!ok) errors.push({ id: t.id, f: t.f, your: String(your).slice(0, 200), due: C.day(1) });
+      // верный ответ в тот же день ошибку не стирает: она вернётся завтра
+      else if (before && level.kind !== "errors" && before.due > C.day()) errors.push(before);
       state().errors = errors.slice(-60);
       // сохраняем сразу: если выйти сейчас, ответ не потеряется
       if (ok) { G.hit(5); s.i++; }
       else {
         G.miss();
         s.mistakes++;
+        if (level.kind !== "errors") {
+          s.hearts = Math.max(0, heartsOf(s) - 1);
+          const hearts = $(".hearts");
+          if (hearts) { hearts.textContent = "❤️ " + s.hearts; hearts.classList.add("lost"); }
+        }
         if (s.phase === "main") { s.missed.push(t); s.i++; }
         else { s.tasks.splice(s.i, 1); s.tasks.push(t); }
       }
@@ -340,8 +391,8 @@ window.Course = (tools) => {
   function map() {
     const next = nextIndex(), passed = Object.keys(state().stars).length;
     const stop = ([l, i]) => {
-      const stars = state().stars[l.id], open = !!stars || i === next;
-      return { href: open ? "#course/" + l.id : "", icon: l.art, title: `Уровень ${i + 1}`, sub: stars ? "★".repeat(Number(stars)) : l.title, state: stars ? "won" : i === next ? "now" : "locked" };
+      const stars = state().stars[l.id], free = !stars && skipped(l), open = !!stars || i === next || free;
+      return { href: open ? "#course/" + l.id : "", icon: l.art, title: `Уровень ${i + 1}`, sub: stars ? "★".repeat(Number(stars)) : l.title, state: stars ? "won" : i === next ? "now" : free ? "open" : "locked" };
     };
     const chapters = [];
     CIRCLES.forEach(([name, art], c) => {
@@ -352,13 +403,18 @@ window.Course = (tools) => {
     render(`<div class="course-hero"><div><p class="eyebrow">Курс</p><h1>Уровень ${next + 1}<i> / ${LEVELS.length}</i></h1>
         <p>${esc(LEVELS[next].title)}</p><div class="bar big"><i style="width:${passed / LEVELS.length * 100}%"></i></div></div>
         <a class="btn primary play" href="#course/${LEVELS[next].id}">▶ ${state().session && state().session.id === LEVELS[next].id ? "Продолжить" : "Играть"}</a></div>
+      <div class="card start-pick"><b>🚩 С какого уровня начать?</b>
+        <div class="start-row">${CEFR.map(([id, name]) => `<button data-from="${id}" class="${id === from() ? "primary" : ""}" aria-pressed="${id === from()}"><b>${id}</b><span>${name}</span></button>`).join("")}</div>
+        <small class="muted">Уровни ниже остаются открытыми. ${C.state.level ? `По тесту у тебя ${esc(C.state.level)}.` : `Не знаешь свой? <a href="#test">Пройди тест</a>.`}</small></div>
       ${errors ? `<div class="action"><i>🛠️</i><div><b>Мои ошибки: ${errors}</b><span>Разбери и исправь</span></div><a class="btn primary" href="#course/errors">Исправить</a></div>` : ""}
       ${chapters.map(ch => {
         const here = ch.list.some(([, i]) => i === next), done = ch.list.filter(([l]) => state().stars[l.id]).length;
         return `<details class="card chapter" ${here ? "open" : ""}><summary>${ch.name} <span class="muted small">${done}/${ch.list.length}</span></summary>${G.road(ch.list.map(stop))}</details>`;
       }).join("")}`);
+    on("[data-from]", b => { state().from = b.dataset.from; C.save(); map(); });
   }
 
+  const isDue = x => !x.due || x.due <= C.day();
   const FIXER = { id: "errors", c: 1, kind: "errors", title: "Работа над ошибками" };
 
   function course(sub) {
@@ -367,7 +423,8 @@ window.Course = (tools) => {
       if (!list.length) return map();
       // свежий набор из накопленных ошибок в другой форме
       if (!state().session || state().session.id !== "errors") {
-        state().session = { id: "errors", tasks: list.slice(-12).map(x => other(x)), i: 0, phase: "fix", missed: [], mistakes: 0 };
+        const ripe = list.filter(isDue);
+        state().session = { id: "errors", tasks: (ripe.length ? ripe : list).slice(-12).map(x => other(x)), i: 0, phase: "fix", missed: [], mistakes: 0 };
         C.save();
       }
       return play(FIXER);
@@ -377,6 +434,7 @@ window.Course = (tools) => {
     start(LEVELS[i]);
   }
   course.next = () => { const i = nextIndex(); return { n: i + 1, total: LEVELS.length, id: LEVELS[i].id, title: LEVELS[i].title, going: !!state().session && state().session.id === LEVELS[i].id }; };
+  course.due = () => (state().errors || []).filter(x => ITEMS[x.id] && isDue(x)).length;
   // для самопроверки
   course.levels = LEVELS;
   // список уровней для внешнего отчёта, который читает это же хранилище браузера

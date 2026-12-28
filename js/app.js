@@ -41,7 +41,85 @@
   }
 
   /* ---------- Главная ---------- */
+  // ближайшая круглая цель, чтобы кольцо было видно с первых шагов
+  const goalFor = (value, total) => Math.min(total, [5, 10, 25, 50, 100, 200, 350, 500, 750, 1000, 2000, 5000].find(x => x > value) || total);
+
+  function progressHtml() {
+    const s = C.state;
+    const learned = Object.values(s.cards).filter(c => c.box >= 3).length;
+    const items = [
+      ["#course", "🏆", "Курс", Object.keys(s.course.stars).length, course.next().total, "amber"],
+      ["#games", "🎮", "Игры", Object.values(s.games.levels || {}).reduce((n, g) => n + Object.keys(g).length, 0), 10000, "violet"],
+      ["#words", "🔤", "Слова", learned, C.allWords().length, "cyan"],
+      ["#video", "🎬", "Видео", VIDEOS.filter(v => s.watched[v.id] || (s.notes[v.id] && s.notes[v.id].done)).length, VIDEOS.length, "pink"],
+      ["#phone", "📱", "Переписка", Object.keys(s.phone.done).length, PHONE.length, "coral"],
+      ["#business", "💰", "Квест", QUEST.filter(q => q.tasks.every((_, i) => s.biz.tasks[q.id + i]) && s.biz.quiz[q.id]).length, QUEST.length, "green"]
+    ];
+    const days = Array.from({ length: 14 }, (_, k) => {
+      const offset = k - 13;
+      return { xp: (s.days[C.day(offset)] || {}).xp || 0, label: Number(C.day(offset).slice(8)), today: !offset };
+    });
+    const top = Math.max(100, ...days.map(d => d.xp));
+    const active = days.filter(d => d.xp).length;
+    return `<section class="progress">
+      <h2>📊 Мой прогресс</h2>
+      <div class="totals">
+        <div style="--c:var(--amber)"><i>🔥</i><b>${C.streak()}</b>дней подряд</div>
+        <div style="--c:var(--violet)"><i>⭐</i><b>${s.xp || 0}</b>всего XP</div>
+        <div style="--c:var(--cyan)"><i>🧠</i><b>${learned}</b>слов в памяти</div>
+        <a href="#test" style="--c:var(--green)"><i>🎯</i><b>${s.level || "?"}</b>${s.level ? "уровень по тесту" : "пройти тест"}</a>
+      </div>
+      <div class="areas">${items.map(([href, art, name, done, total, color]) => {
+        const goal = goalFor(done, total);
+        return `<a href="${href}" style="--tint:var(--${color})"><span class="orbit" style="--p:${Math.min(100, done / goal * 100)}"><span>${art}</span></span><b>${name}</b><em>${done}<small> / ${goal}</small></em><span class="muted">всего ${total}</span></a>`;
+      }).join("")}</div>
+      <div class="card activity"><h3>Занятия за 2 недели</h3>
+        <div class="columns">${days.map(d => `<div class="${d.today ? "today" : ""}" title="${d.xp} XP"><span>${d.xp || ""}</span><i style="height:${d.xp ? Math.max(8, d.xp / top * 100) : 3}%" class="${d.xp >= 100 ? "full" : d.xp ? "some" : ""}"></i><small>${d.label}</small></div>`).join("")}</div>
+        <p class="muted small center">${active ? `Дней с занятиями: ${active} из 14. ${days[13].xp ? "Сегодня уже в деле 💪" : "Сегодня ещё не поздно!"}` : "Здесь появятся столбики. Первый — сегодня!"}</p></div>
+    </section>`;
+  }
+
   const icon = page => document.querySelector(`#nav a[href="#${page}"] svg`).outerHTML;
+
+  // Мои 15 минут: три коротких шага по порядку.
+  function todaySteps() {
+    const t = C.today();
+    return [
+      ["🔤", "Слова", "5 минут: повтори и выучи новые", "#words", (t.words || 0) > 0],
+      ["🎬", "Видео или песня", "5 минут: посмотри и отметь", "#video", (t.videos || 0) > 0],
+      ["✍️", "Пара своих фраз", "5 минут: напиши про свой день", "#today", (t.phrases || 0) > 0]
+    ];
+  }
+  function todayHtml() {
+    const done = todaySteps().filter(s => s[4]).length;
+    const due = course.due();
+    return `<a class="today-btn" href="#today"><i>⏱</i><span><b>Мои 15 минут сегодня</b><small>${done === 3 ? "Всё сделано. Ты красавчик!" : `Сделано ${done} из 3 шагов`}</small></span><em>${done === 3 ? "✅" : "▶"}</em></a>
+      ${due ? `<a class="today-btn repeat" href="#course/errors"><i>🔁</i><span><b>Пора повторить ошибки: ${due}</b><small>Через день они запоминаются крепче</small></span><em>▶</em></a>` : ""}`;
+  }
+  function today() {
+    const steps = todaySteps(), next = steps.findIndex(s => !s[4]);
+    render(`<a class="back" href="#home">← Сегодня</a><h1>⏱ Мои 15 минут</h1>
+      ${next < 0 ? `<div class="card center"><img class="mascot" src="${window.Shop.src()}" alt=""><h2>Всё на сегодня! 🎉</h2><p class="muted">Завтра приходи снова: серия любит постоянство.</p></div>` : ""}
+      ${steps.map(([art, name, about, href, ok], i) => `<div class="card today-step ${ok ? "ok" : i === next ? "next" : ""}"><i>${ok ? "✅" : art}</i><div><b>${i + 1}. ${name}</b><span>${about}</span></div>${href === "#today" ? "" : `<a class="btn ${i === next ? "primary" : ""}" href="${href}">${ok ? "Ещё" : "Начать"}</a>`}</div>`).join("")}
+      <div class="card"><h3>✍️ Напиши 2–3 фразы про свой день</h3>
+        <textarea id="mine" rows="3" placeholder="Today I … I want to …"></textarea>
+        <div class="row"><button class="primary" id="mine-check">Проверить и засчитать</button></div><div id="mine-report"></div></div>`);
+    $("#mine-check").onclick = () => {
+      const text = $("#mine").value, words = C.realWords(text).length;
+      if (words < 6) return void ($("#mine-report").innerHTML = `<div class="note wrong-box">Мало слов — напиши хотя бы две фразы. Разных английских слов: ${words} из 6.</div>`);
+      if (!C.today().phrases) { C.track("phrases"); G.award(20, "свои фразы"); }
+      C.note("phrase", text);
+      $("#mine-report").innerHTML = C.report([["Твои фразы", text]], 12);
+    };
+  }
+
+  function report() {
+    render(window.Report.html());
+  }
+
+  function shop() {
+    render(`<h1>🐧 Мой пингвин</h1>${window.Shop.html()}`);
+  }
 
   function home() {
     const s = C.state, t = C.today();
@@ -63,18 +141,10 @@
     const list = checks(level);
     const pct = Math.floor(list.reduce((n, c) => n + Math.min(1, c.done / c.total), 0) / list.length * 100);
 
-    const week = [-6, -5, -4, -3, -2, -1, 0].map(o => {
-      const d = s.days[C.day(o)];
-      const hit = C.active(d);
-      const date = new Date();
-      date.setDate(date.getDate() + o);
-      return `<div class="${hit ? "hit" : ""} ${o === 0 ? "today" : ""}"><i>${hit ? "🔥" : ""}</i>${date.toLocaleDateString("ru-RU", { weekday: "short" })}</div>`;
-    }).join("");
-
     render(`
       <section class="hero">
         <div class="hero-text">
-          <p class="eyebrow">${new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" })}</p>
+          <p class="eyebrow">${new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Moscow" })}</p>
           <h1>${doneCount === plan.length ? "План выполнен!" : "Английский без границ"}</h1>
           <p class="goal">${esc(s.goal)}</p>
           <a class="btn primary play" href="#course/${course.next().id}">▶ ${course.next().going ? "Продолжить" : "Играть"} · уровень ${course.next().n}</a>
@@ -86,13 +156,12 @@
         </div>
       </section>
       <div class="trail">${LEVELS.map(l => `<a href="#path/${l}" class="${passed(l) ? "passed" : l === level ? "now" : ""}"><i>${passed(l) ? "✓" : l}</i>${l === level ? "ты здесь" : { A1: "основы", A2: "общение", B1: "разговор", B2: "уроки", C1: "свобода" }[l]}</a>`).join("")}</div>
-      <div class="stats">
-        <div class="card" style="--c:var(--amber)"><b>${C.streak()}</b>дней подряд</div>
-        <div class="card" style="--c:var(--violet)"><b>${learned}</b>слов закреплено</div>
-        <div class="card" style="--c:var(--cyan)"><b>${lessons}/${GRAMMAR.length}</b>уроков грамматики</div>
-        <div class="card" style="--c:var(--lime)"><b>${s.level || "—"}</b>уровень по тесту</div>
-      </div>
-      <div class="doors"><a href="#video"><i>🎬</i><b>Видео</b><span>смотри и пиши</span></a><a href="#games"><i>🎮</i><b>Игры</b><span>4 штуки</span></a></div>
+      ${window.Report.card()}
+      ${window.Shop.card()}
+      ${todayHtml()}
+      ${G.weekHtml()}
+      ${progressHtml()}
+      <div class="doors"><a href="#video"><i>🎬</i><b>Видео</b><span>смотри и пиши</span></a><a href="#games"><i>🎮</i><b>Игры</b><span>11 штук</span></a></div>
       ${G.dailyHtml()}
       <h2>Задания на сегодня · ${doneCount} из ${plan.length}</h2>
       <div class="quests">${plan.map(([page, name, href, text, ok]) => `<a class="card" href="${href}" style="--tint:var(--${{ words: "violet", grammar: "amber", listening: "cyan", speaking: "coral" }[page]})"><span class="ico">${icon(page)}</span><span><h3>${name}</h3><span class="${ok ? "done" : "muted"}">${esc(text)}</span></span>${ok ? `<span class="tick">✓</span>` : ""}</a>`).join("")}</div>
@@ -105,8 +174,6 @@
         ${photos().length ? `<div class="photos">${photos().map(p => `<figure><img src="${p}" alt="Моё фото мечты"></figure>`).join("")}</div>` : ""}
       </div>
       ${G.badgesHtml()}
-      <h2>Неделя</h2>
-      <div class="card week">${week}</div>
       <div class="tips">
         <div><i>⏱️</i><b>30 мин</b>каждый день</div>
         <div><i>🗣️</i><b>Вслух</b>всегда</div>
@@ -378,6 +445,7 @@
       const pct = Math.round(correct / lesson.ex.length * 100);
       C.state.grammar[lesson.id] = Math.max(pct, C.state.grammar[lesson.id] || 0);
       C.track("grammar");
+      C.note("grammar", `${SHORT[lesson.id] || lesson.title}: ${pct}%`);
       if (pct >= 80) { G.party(); G.award(20, "урок сдан"); }
       $("#total").innerHTML = `<div class="card ${pct >= 80 ? "right-box" : "wrong-box"}"><h3>Результат: ${correct} из ${lesson.ex.length} (${pct}%)</h3>
         <p>${pct >= 80 ? "Скажи вслух 3 своих предложения." : "Глянь правило и ещё раз!"}</p>
@@ -506,7 +574,7 @@
       const t = d.turns[i];
       if (!t) {
         delete C.state.resume[key];
-        C.state.dialogs[d.id] = true; C.track("speaking"); G.party(); G.award(30, "диалог пройден");
+        C.state.dialogs[d.id] = true; C.track("speaking"); C.note("talk", "Диалог: " + d.title); G.party(); G.award(30, "диалог пройден");
         $("#panel").innerHTML = `<div class="card right-box"><h3>Диалог пройден 🎉</h3><p>Теперь без подсказок!</p><div class="row"><button id="again">Ещё раз</button><a class="btn primary" href="#speaking">К диалогам</a></div></div>`;
         $("#again").onclick = route;
         return;
@@ -645,23 +713,37 @@
 
   /* ---------- Настройки ---------- */
   function settings() {
-    render(`<h1>Настройки</h1>
-      <div class="card"><h3>🎯 Моя цель</h3>
-        <textarea id="goal" maxlength="200">${esc(C.state.goal)}</textarea></div>
-      <div class="card"><h3>📷 Фото мечты</h3><p class="muted small">До 6 фото. Остаются только на этом компьютере.</p>
-        <input type="file" id="photo" accept="image/*" multiple><p id="photo-msg" class="muted"></p>
-        <div class="photos">${photos().map((p, i) => `<figure><img src="${p}" alt="Фото ${i + 1}"><button data-del="${i}" title="Убрать">✕</button></figure>`).join("")}</div></div>
-      <div class="card"><label for="rate">Скорость озвучки</label>
-        <select id="rate">${[[0.7, "Медленная"], [0.9, "Обычная"], [1, "Естественная"], [1.15, "Быстрая"]].map(([v, n]) => `<option value="${v}" ${C.state.rate === v ? "selected" : ""}>${n}</option>`).join("")}</select>
-        <label style="font-weight:400"><input type="checkbox" id="sound" ${C.state.sound ? "checked" : ""}> Игровые звуки</label>
-        <div class="row"><button id="tryVoice">🔊 Проверить голос</button><a class="btn" href="#test">Пройти тест уровня заново</a></div></div>
-      <div class="card"><h3>💾 Копия прогресса</h3><p class="muted small">Прогресс живёт только в этом браузере. Сохраняй копию раз в неделю.</p>
-        <div class="row"><button class="primary" id="exp">Сохранить копию</button></div>
-        <label for="imp">Восстановить из копии</label><input type="file" id="imp" accept=".json">
-        <p id="msg" class="muted"></p></div>
-      <div class="card"><h3>Начать сначала</h3><button id="reset">Стереть весь прогресс</button></div>`);
+    const rank = G.rank();
+    const speeds = [[0.7, "🐢", "Медленно"], [0.9, "🙂", "Обычно"], [1, "🗣️", "Как есть"], [1.15, "⚡", "Быстро"]];
+    const goals = ["Зарабатывать по всему миру без языкового барьера", "Свободно общаться с людьми из разных стран", "Учить людей своему навыку на английском"];
+    render(`<h1>⚙️ Настройки</h1>
+      <section class="profile"><div class="medal">${rank.n}</div>
+        <div><p class="eyebrow">Твой ранг</p><h2>${rank.name}</h2><div class="bar big"><i style="width:${rank.rest / rank.need * 100}%"></i></div><p>${C.state.xp || 0} XP · 🔥 ${C.streak()} дн. · 🏅 ${C.state.badges.length} наград</p></div></section>
+
+      <div class="card set" style="--tint:var(--coral)"><h3><i>🎯</i>Моя цель</h3>
+        <textarea id="goal" maxlength="200">${esc(C.state.goal)}</textarea>
+        <div class="chips-row">${goals.map(g => `<button data-goal="${esc(g)}">${esc(g)}</button>`).join("")}</div></div>
+
+      <div class="card set" style="--tint:var(--violet)"><h3><i>📷</i>Фото мечты</h3><p class="muted small">До 6 фото. Остаются только на этом устройстве.</p>
+        <div class="photos">${photos().map((p, i) => `<figure><img src="${p}" alt="Фото ${i + 1}"><button data-del="${i}" title="Убрать">✕</button></figure>`).join("")}
+          ${photos().length < 6 ? `<label class="drop"><b>＋</b>Добавить фото<input type="file" id="photo" accept="image/*" multiple></label>` : ""}</div>
+        <p id="photo-msg" class="muted"></p></div>
+
+      <div class="card set" style="--tint:var(--cyan)"><h3><i>🔊</i>Голос и звуки</h3>
+        <div class="seg">${speeds.map(([v, art, name]) => `<button data-rate="${v}" class="${C.state.rate === v ? "on" : ""}" aria-pressed="${C.state.rate === v}"><i>${art}</i>${name}</button>`).join("")}</div>
+        <label class="switch"><input type="checkbox" id="sound" ${C.state.sound ? "checked" : ""}><span></span>Игровые звуки</label>
+        <div class="row center"><button class="primary" id="tryVoice">▶ Проверить голос</button></div></div>
+
+      <div class="actions">
+        <a href="#test" style="--tint:var(--amber)"><i>🎯</i><b>Тест уровня</b><span>пройти заново</span></a>
+        <button id="exp" style="--tint:var(--green)"><i>💾</i><b>Сохранить</b><span>копию прогресса</span></button>
+        <label style="--tint:var(--violet)"><i>📂</i><b>Восстановить</b><span>из копии</span><input type="file" id="imp" accept=".json"></label>
+      </div>
+      <p class="muted small center">Прогресс живёт только в этом браузере. Сохраняй копию раз в неделю.</p>
+      <p id="msg" class="muted center"></p>
+      <div class="row center"><button class="ghost" id="reset">🗑 Стереть весь прогресс</button></div>`);
     $("#goal").oninput = e => { C.state.goal = e.target.value; C.save(); document.getElementById("why-goal").textContent = e.target.value ? "Моя цель: " + e.target.value : ""; };
-    $("#photo").onchange = async e => {
+    if ($("#photo")) $("#photo").onchange = async e => {
       try {
         for (const file of e.target.files) {
           if (photos().length >= 6) throw new Error("можно не больше 6 фото");
@@ -672,7 +754,13 @@
     };
     on("[data-del]", b => { C.state.photos = photos().filter((_, i) => i !== Number(b.dataset.del)); C.save(); settings(); });
     $("#sound").onchange = e => { C.state.sound = e.target.checked; C.save(); };
-    $("#rate").onchange = e => { C.state.rate = Number(e.target.value); C.save(); };
+    on("[data-rate]", b => {
+      C.state.rate = Number(b.dataset.rate);
+      C.save();
+      app.querySelectorAll("[data-rate]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+      C.speak("This is my speed.");
+    });
+    on("[data-goal]", b => { const g = $("#goal"); g.value = b.dataset.goal; g.dispatchEvent(new Event("input")); });
     $("#tryVoice").onclick = () => C.speak("Hello! Nice to meet you. Let's learn English together.");
     $("#exp").onclick = () => {
       const a = document.createElement("a");
@@ -706,16 +794,6 @@
     ["Every new word opens another door.", "Каждое новое слово открывает ещё одну дверь."]
   ];
   let phrase = new Date().getDate() % PHRASES.length;
-  function remind(page, detail) {
-    const box = document.getElementById("why");
-    box.hidden = page === "home" || detail;
-    if (box.hidden) return;
-    const [en, ru] = PHRASES[phrase++ % PHRASES.length];
-    document.getElementById("why-en").textContent = en;
-    document.getElementById("why-ru").textContent = ru;
-    document.getElementById("why-goal").textContent = C.state.goal ? "Моя цель: " + C.state.goal : "";
-    document.getElementById("why-say").onclick = () => C.speak(en);
-  }
 
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     for (let i = 0; i < 28; i++) {
@@ -745,13 +823,13 @@
     const seed = Math.floor(Date.parse(C.day()) / 864e5); // меняется раз в день
     const words = C.allWords(), word = words[seed % words.length];
     const slang = SLANG.flatMap(g => g.items), [term, meaning, example, exampleRu] = slang[seed % slang.length];
-    const photo = photos()[0];
+    const motto = PHRASES[phrase++ % PHRASES.length];
     box.innerHTML = `
       <a class="rail-card play-card" href="#course/${next.id}"><em>${next.going ? "Продолжить" : "Дальше по курсу"}</em><b>▶ Уровень ${next.n}</b><span>${esc(next.title)}</span></a>
       <div class="rail-card center"><div class="score" style="--p:${Math.min(100, xp)}"><span>${xp}</span></div><b>XP сегодня</b><span>цель 100 · 🔥 ${C.streak()} дн.</span></div>
       <div class="rail-card center"><em>📌 Слово дня</em><b class="big-word">${esc(word.en)}</b><span>${esc(word.ru)}</span><button data-rail="${esc(word.en)}">🔊</button></div>
       <div class="rail-card center"><em>😎 Сленг дня</em><b class="big-word">${esc(term)}</b><span>${esc(meaning)}</span><button data-rail="${esc(example)}">🔊 ${esc(example)}</button><span>${esc(exampleRu)}</span></div>
-      <div class="rail-card dream-card"><img src="${photo || "img/window.svg"}" alt=""><b>${esc(C.state.goal)}</b></div>`;
+      <div class="rail-card motto"><b>${esc(motto[0])}</b><span>${esc(motto[1])}</span></div>`;
     box.querySelectorAll("[data-rail]").forEach(b => b.onclick = () => C.speak(b.dataset.rail));
   };
 
@@ -762,13 +840,13 @@
   const video = window.Video({ $, on, render, esc, addWord });
   const games = window.Games({ $, on, render, esc, shuffle, pick });
   const phone = window.Phone({ $, on, onEnter, render, esc });
-  const pages = { phone, video, games, business, course, live, home, path, test, words, grammar, listening, speaking, reading, teach, settings };
+  const songs = window.Songs({ $, on, render, esc });
+  const pages = { report, pet: shop, shop, today, songs, phone, video, games, business, course, live, home, path, test, words, grammar, listening, speaking, reading, teach, settings };
   function route() {
     const [page, sub] = location.hash.slice(1).split("/");
     if (window.speechSynthesis) speechSynthesis.cancel();
     document.body.dataset.page = pages[page] ? page : "home";
     document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + (page === "phone" ? "games" : pages[page] ? page : "home")));
-    remind(pages[page] ? page : "home", !!sub);
     (pages[page] || home)(sub);
     G.refresh();
     // на узком экране прокручиваем меню к открытому разделу
@@ -784,4 +862,5 @@
   applyTheme();
   window.addEventListener("hashchange", route);
   route();
+  window.Report.morning();
 })();

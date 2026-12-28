@@ -4,14 +4,15 @@ window.Core = (() => {
   const INTERVALS = [0, 1, 3, 7, 14, 30, 60]; // дней до следующего повторения
   const NEW_PER_DAY = 10;
 
-  const blank = () => ({ level: null, cards: {}, own: [], grammar: {}, reading: {}, dialogs: {}, days: {}, lesson: {}, rate: 0.9, look: "day", goal: "Зарабатывать по всему миру без языкового барьера", photos: [], xp: 0, badges: [], sound: true, watched: {}, watchedPaid: {}, phone: { done: {}, log: {} }, videos: [], notes: {}, videoLevel: "A1", games: {}, biz: { tasks: {}, quiz: {}, notes: {}, paid: {}, sale: "" }, course: { stars: {}, session: null }, resume: {}, liveRate: 1, chats: {}, tests: [], dictation: {}, can: {}, records: [] });
+  const blank = () => ({ level: null, cards: {}, own: [], grammar: {}, reading: {}, dialogs: {}, days: {}, lesson: {}, rate: 0.9, look: "day", goal: "Зарабатывать по всему миру без языкового барьера", photos: [], xp: 0, badges: [], gems: 0, freezes: 0, frozen: {}, chest: "", seenReport: "", owned: [], worn: {}, petStage: 0, snow: "", skin: "", sound: true, songs: {}, videoTopic: "useful", watched: {}, watchedPaid: {}, phone: { done: {}, log: {} }, videos: [], notes: {}, videoLevel: "A1", games: {}, biz: { tasks: {}, quiz: {}, notes: {}, paid: {}, sale: "" }, course: { stars: {}, session: null }, resume: {}, liveRate: 1, chats: {}, tests: [], dictation: {}, can: {}, records: [] });
   let state = blank();
   try { state = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); }
   catch (e) { console.warn("Не удалось прочитать прогресс", e); }
   if (state.goal === "Зарабатывать на своём навыке по всему миру и убрать языковой барьер") state.goal = "Зарабатывать по всему миру без языкового барьера";
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+    // счётчики на экране обновляются после каждого сохранения
+    try { localStorage.setItem(KEY, JSON.stringify(state)); window.dispatchEvent(new Event("saved")); return true; }
     catch (e) { alert("Не получилось сохранить прогресс: " + e.message); return false; }
   }
 
@@ -23,23 +24,52 @@ window.Core = (() => {
     if (e.key === KEY && e.newValue) state = Object.assign(blank(), JSON.parse(e.newValue));
   });
 
-  // Дата по местному времени, а не по UTC.
+  // День считается по Москве (UTC+3, без перевода часов), какой бы пояс ни стоял на устройстве.
+  const MSK = 3 * 3600e3;
   function day(offset = 0) {
-    const d = new Date();
-    d.setDate(d.getDate() + offset);
-    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+    return new Date(Date.now() + MSK + offset * 864e5).toISOString().slice(0, 10);
   }
+  // сколько миллисекунд осталось до 00:00 по Москве
+  const untilMidnight = () => 864e5 - (Date.now() + MSK) % 864e5;
 
   function today() {
     return state.days[day()] || (state.days[day()] = { words: 0, grammar: 0, listening: 0, speaking: 0, newWords: 0 });
   }
   function track(kind, n = 1) { const t = today(); t[kind] = (t[kind] || 0) + n; save(); }
+  // что именно сделано и выучено за день: из этого собирается отчёт
+  function note(kind, text) {
+    const t = today(), line = String(text).slice(0, 120);
+    t.log = t.log || [];
+    if (!t.log.some(x => x[0] === kind && x[1] === line)) t.log.push([kind, line]);
+    t.log = t.log.slice(-60);
+    save();
+  }
+  function learn(en, ru) {
+    const t = today(), line = ru ? `${en} — ${ru}` : en;
+    t.learned = t.learned || [];
+    if (!t.learned.includes(line) && t.learned.length < 200) t.learned.push(line);
+    save();
+  }
 
-  const active = d => d && (d.words + d.grammar + d.listening + d.speaking + (d.videos || 0) + (d.games || 0) > 0);
+  const active = d => d && (d.words + d.grammar + d.listening + d.speaking + (d.videos || 0) + (d.games || 0) + (d.phrases || 0) > 0);
   function streak() {
     let n = 0, i = active(state.days[day()]) ? 0 : -1;
-    while (active(state.days[day(i)])) { n++; i--; }
+    // замороженный день серию не рвёт, но и не прибавляет
+    while (active(state.days[day(i)]) || state.frozen[day(i)]) { if (active(state.days[day(i)])) n++; i--; }
     return n;
+  }
+  const didStudy = key => !!active(state.days[key]);
+
+  // Пропущенные дни закрываются заморозками, если серия была и заморозок хватает на весь пропуск.
+  function useFreezes() {
+    const gap = [];
+    let i = -1;
+    while (gap.length <= state.freezes && !active(state.days[day(i)]) && !state.frozen[day(i)]) gap.push(day(i--));
+    if (!gap.length || gap.length > state.freezes) return 0;
+    for (const key of gap) state.frozen[key] = true;
+    state.freezes -= gap.length;
+    save();
+    return gap.length;
   }
 
   function allWords() {
@@ -67,6 +97,7 @@ window.Core = (() => {
     else { c.box = Math.min(c.box + 1, INTERVALS.length - 1); c.due = day(INTERVALS[c.box]); }
     state.cards[word] = c;
     if (isNew) today().newWords = (today().newWords || 0) + 1;
+    if (isNew && g > 0) learn(word, (allWords().find(w => w.en === word) || {}).ru);
     track("words");
   }
 
@@ -157,6 +188,160 @@ window.Core = (() => {
     return marks;
   }
 
+  // Словарь для проверки опечаток собирается из всех материалов платформы.
+  let vocabulary;
+  function known() {
+    if (vocabulary) return vocabulary;
+    vocabulary = new Map("a an the i am is are was were be been do does did have has had can could will would should may might must not no yes and or but if so to of in on at for with from about into over under after before up down out off my your his her our their its me you he she it we they them him us this that these those what where when who why how which there here very too also just really please thanks thank hello hi bye ok okay yeah nope sure sorry good great fine nice love like want need go goes went come get got make made take see saw know think say said tell let lets one two three four five six seven eight nine ten first last next new old some any all every more most much many little few other another again still already never always often sometimes today tomorrow yesterday now then soon later because than as by well let's don't doesn't didn't can't won't isn't aren't i'm i've i'll i'd you're it's that's what's there's he's she's we're they're".split(" ").map(w => [w, 20]));
+    // чем чаще слово встречается в материалах, тем вероятнее, что имелось в виду оно
+    const add = text => { for (const w of String(text).toLowerCase().match(/[a-z']+/g) || []) vocabulary.set(w, (vocabulary.get(w) || 0) + 1); };
+    for (const w of allWords()) { add(w.en); add(w.ex); }
+    for (const key in window.RU || {}) add(key);
+    for (const chat of window.PHONE || []) for (const t of chat.turns) { add(t[0]); add(t[3]); for (const [keys, reply] of t[5]) { add(keys); add(reply); } }
+    return vocabulary;
+  }
+
+  // слово само или его форма (-s, -ed, -ing) есть в словаре
+  function exists(w) {
+    const v = known();
+    return v.has(w) || [w.replace(/s$/, ""), w.replace(/es$/, ""), w.replace(/d$/, ""), w.replace(/ed$/, ""), w.replace(/ing$/, ""), w.replace(/ing$/, "e"), w.replace(/ies$/, "y"), w.replace(/ied$/, "y"), w.replace(/(.)\1(ing|ed)$/, "$1"), w.replace(/er$/, ""), w.replace(/est$/, ""), w.replace(/ly$/, ""), w.replace(/'s$/, "")].some(x => x !== w && x.length > 1 && v.has(x));
+  }
+
+  const RULES = [
+    [/\b(he|she) (go|like|want|play|work|live|read|eat|get|make|know|think|say)\b(?!\w)/i, m => `${m[1]} ${m[2]}${m[2].toLowerCase() === "go" ? "es" : "s"}`, "После he / she глагол с -s."],
+    [/\b(he|she|it) don't\b/i, m => `${m[1]} doesn't`, "С he / she / it нужно doesn't."],
+    [/\bi (is|are)\b/i, () => "I am", "С I всегда am."],
+    [/\b(you|we|they) (is|am)\b/i, m => `${m[1]} are`, "С you / we / they нужно are."],
+    [/\b(he|she|it) (are|am)\b/i, m => `${m[1]} is`, "С he / she / it нужно is."],
+    [/\bi am agree\b/i, () => "I agree", "agree — уже глагол, am не нужно."],
+    [/\b(can|must|should|will) to\b/i, m => m[1], "После этого слова to не нужно."],
+    [/\b(want|need|have|going) (go|play|learn|buy|sell|make|see|eat|teach|start|talk|book)\b/i, m => `${m[1]} to ${m[2]}`, "Между глаголами нужно to."],
+    [/\bvery (like|love)\b/i, m => `really ${m[1]}`, "Не «very like», а «really like»."],
+    [/\ba ([aeio]\w+)/i, m => `an ${m[1]}`, "Перед гласным звуком — an."],
+    [/\b(do|does) you (likes|goes|wants|has)\b/i, m => `do you ${{ likes: "like", goes: "go", wants: "want", has: "have" }[m[2].toLowerCase()]}`, "После do глагол без -s."]
+  ];
+
+  // Находит опечатки и частые ошибки. Возвращает { right: исправленная фраза, notes: пояснения }.
+  function check(text) {
+    let right = String(text).trim();
+    const notes = [];
+    const vocab = known();
+    right = right.replace(/[A-Za-z']+/g, (word, at) => {
+      const low = word.toLowerCase();
+      // имена и названия с большой буквы в середине фразы не трогаем
+      if (low.length < 3 || exists(low) || (at > 0 && word[0] !== low[0])) return word;
+      const limit = low.length > 6 ? 2 : 1;
+      let best = null, top = 0;
+      for (const [candidate, count] of vocab) {
+        if (Math.abs(candidate.length - low.length) > limit) continue;
+        // переставленные соседние буквы (nmae → name) — это одна ошибка
+        const swapped = candidate.length === low.length && [...low].some((c, i) => i && low.slice(0, i - 1) + c + low[i - 1] + low.slice(i + 1) === candidate);
+        const d = swapped ? 1 : distance(low, candidate);
+        if (d > limit) continue;
+        const weight = (swapped ? 5 : 0) - d * 10 + (candidate[0] === low[0] ? 3 : 0) + (candidate.at(-1) === low.at(-1) ? 3 : 0) + (candidate.length === low.length ? 1 : 0) + Math.log2(1 + count);
+        if (!best || weight > top) { best = candidate; top = weight; }
+      }
+      if (!best) return word;
+      notes.push(`Похоже на опечатку: «${word}» → «${best}».`);
+      return word[0] !== low[0] ? best[0].toUpperCase() + best.slice(1) : best;
+    });
+    for (const [pattern, fixed, why] of RULES) {
+      const m = right.match(pattern);
+      // «does she like» — верный вопрос, не исправляем
+      if (!m || /\b(does|did|can|will|would|should|could|let|make)\s$/i.test(right.slice(0, m.index))) continue;
+      right = right.slice(0, m.index) + fixed(m) + right.slice(m.index + m[0].length);
+      notes.push(why);
+    }
+    if (/(^|\s)i(\s|'|$)/.test(right)) { right = right.replace(/(^|\s)i(?=\s|'|$)/g, "$1I"); notes.push("«I» всегда с большой буквы."); }
+    return { right, notes };
+  }
+
+  const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const bare = w => w.toLowerCase().replace(/[^a-z']/g, "");
+
+  // Подсвечивает, где именно ошибка: в своём варианте красным, в правильном зелёным (слово и буквы).
+  function highlight(original, corrected) {
+    const a = String(original).trim().split(/\s+/), b = String(corrected).trim().split(/\s+/);
+    // одинаковые слова находим по общей последовательности
+    const same = (x, y) => bare(x) === bare(y) && (x === y || x.toLowerCase() !== x || bare(x) !== "i");
+    const m = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--)
+      for (let j = b.length - 1; j >= 0; j--)
+        m[i][j] = same(a[i], b[j]) ? m[i + 1][j + 1] + 1 : Math.max(m[i + 1][j], m[i][j + 1]);
+    const left = [], right = [];
+    let gapA = [], gapB = [];
+    const word = (text, other, cls) => {
+      const marks = letters(text, other);
+      const inner = marks.map(x => x.ok ? escapeHtml(x.letter) : `<u>${escapeHtml(x.letter)}</u>`).join("");
+      return `<mark class="${cls}">${inner}</mark>`;
+    };
+    const flush = () => {
+      for (let k = 0; k < Math.max(gapA.length, gapB.length); k++) {
+        const x = gapA[k], y = gapB[k];
+        if (x !== undefined) left.push(y !== undefined ? word(x, y, "bad") : `<mark class="bad extra">${escapeHtml(x)}</mark>`);
+        if (y !== undefined) right.push(x !== undefined ? word(y, x, "good") : `<mark class="good added">${escapeHtml(y)}</mark>`);
+      }
+      gapA = []; gapB = [];
+    };
+    let i = 0, j = 0;
+    while (i < a.length || j < b.length) {
+      if (i < a.length && j < b.length && same(a[i], b[j])) { flush(); left.push(escapeHtml(a[i++])); right.push(escapeHtml(b[j++])); }
+      else if (j >= b.length || (i < a.length && m[i + 1][j] >= m[i][j + 1])) gapA.push(a[i++]);
+      else gapB.push(b[j++]);
+    }
+    flush();
+    return { yours: left.join(" "), right: right.join(" ") };
+  }
+
+  // Готовый блок разбора для экранов, где проверяется своя фраза.
+  function fixHtml(original, review) {
+    const marked = highlight(original, review.right);
+    return `<div class="fixline"><small>Твой вариант</small>${marked.yours}</div><div class="fixline ok"><small>Правильно</small>${marked.right}</div>
+      <span class="ru">${escapeHtml(review.notes.join(" "))}</span>`;
+  }
+
+  // Настоящие английские слова без повторов: выдуманные наборы букв не считаются.
+  function realWords(text) {
+    const found = (String(text || "").toLowerCase().match(/[a-z']+/g) || []).map(w => {
+      if (known().has(w) || (w.length > 2 && exists(w))) return w;
+      const fixed = w.length >= 5 ? check(w).right.toLowerCase() : w;
+      return fixed !== w ? fixed : "";
+    });
+    return [...new Set(found.filter(Boolean))];
+  }
+
+  // Отчёт по написанному: балл и разбор. Незнакомые слова честно не считаются ни верными, ни ошибкой.
+  function report(parts, goal) {
+    let total = 0, wrong = 0;
+    const unknown = [];
+    const blocks = parts.filter(([, text]) => /[A-Za-zА-Яа-яЁё]/.test(text || "")).map(([label, text]) => {
+      const review = check(text), marked = highlight(text, review.right);
+      const words = String(text).trim().split(/\s+/).filter(w => /[A-Za-zА-Яа-яЁё]/.test(w));
+      const bad = (marked.yours.match(/<mark/g) || []).length, added = (marked.right.match(/good added/g) || []).length;
+      total += words.length + added;
+      wrong += bad + added;
+      const fixed = review.right.toLowerCase().split(/\s+/);
+      for (const w of words) {
+        const low = bare(w);
+        // слово не исправлено и его нет в словаре сайта
+        if (/[а-яё]/i.test(w) || (low.length > 2 && !exists(low) && fixed.some(f => bare(f) === low))) unknown.push(w.replace(/[^A-Za-zА-Яа-яЁё']/g, ""));
+      }
+      return `<h3>${label}</h3>${review.notes.length ? fixHtml(text, review) : `<div class="fixline ok"><small>Ты написал(а)</small>${escapeHtml(text)}</div>`}`;
+    });
+    if (!blocks.length) return `<p class="muted">Ты ничего не написал(а), поэтому проверять нечего. В следующий раз напиши хотя бы пару слов.</p>`;
+    const checked = total - unknown.length, right = Math.max(0, checked - wrong);
+    // балл: насколько грамотно и насколько много понято
+    const literacy = checked > 0 ? right / checked : null;
+    const amount = realWords(parts.map(p => p[1]).join(" ")).length;
+    const score = literacy === null ? null : Math.round(literacy * (goal ? Math.min(1, amount / goal) : 1) * 100);
+    return `<div class="report-score ${score === null ? "" : score >= 80 ? "high" : score >= 50 ? "mid" : "low"}">
+        <b>${score === null ? "—" : score}</b><span>${score === null ? "не смог проверить" : "баллов из 100"}</span>
+        <small>${score === null ? "" : `Грамотность: без ошибок ${right} из ${checked} слов`}</small>${goal && score !== null ? `<small>Объём: ${amount} разных слов (на 100 баллов нужно ${goal})</small>` : ""}</div>
+      ${blocks.join("")}
+      ${unknown.length ? `<p class="muted small">Не смог проверить (нет в словаре сайта): ${escapeHtml(unknown.join(", "))}</p>` : ""}
+      <p class="muted small">Проверяю опечатки и частые ошибки. Смысл и совпадение с тем, что звучало, сайт не проверяет.</p>`;
+  }
+
   const canSpeak = "speechSynthesis" in window;
   function speak(text, rate) {
     if (!canSpeak) { alert("Этот браузер не умеет озвучивать текст. Открой платформу в Chrome или Edge."); return; }
@@ -197,6 +382,6 @@ window.Core = (() => {
   function replace(data) { state = Object.assign(blank(), data); save(); }
   function reset() { replace({}); }
 
-  return { get state() { return state; }, save, day, today, track, streak, allWords, dueWords, freshWords, newLeft,
-           active, grade, normalize, hasPhrase, compare, explain, letters, speak, listen, replace, reset };
+  return { get state() { return state; }, note, learn, save, day, untilMidnight, today, track, streak, didStudy, useFreezes, allWords, dueWords, freshWords, newLeft,
+           active, check, highlight, fixHtml, report, realWords, grade, normalize, hasPhrase, compare, explain, letters, speak, listen, replace, reset };
 })();

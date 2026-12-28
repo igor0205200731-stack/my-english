@@ -45,6 +45,7 @@ window.Live = (tools) => {
         delete C.state.resume[key];
         C.state.chats[c.id] = true;
         C.track("speaking");
+        C.note("talk", "Разговор: " + c.title);
         G.party();
         G.award(30, "разговор пройден");
         $("#panel").innerHTML = `<div class="card right-box center"><h3>Разговор вытянут 🎉</h3><p>Ошибок: ${mistakes}</p><div class="row center"><button id="again">Ещё раз быстрее</button><a class="btn primary" href="#live">Дальше</a></div></div>`;

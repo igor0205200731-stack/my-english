@@ -44,15 +44,29 @@ window.Video = (tools) => {
     C.state.videoLevel = chosen.id;
     C.save();
     if (shownLevel !== chosen.id) { shown = PAGE; shownLevel = chosen.id; }
-    const mineLevel = all().filter(v => v.level === chosen.id);
+    const atLevel = all().filter(v => v.level === chosen.id);
+    // свои добавленные ролики темы не имеют и остаются в «Полезном»
+    const inTopic = (v, id) => id === "useful" ? v.useful !== false : v.topic === id;
+    const tabs = VIDEO_TOPICS.filter(t => !(["A2", "B1", "B2"].includes(chosen.id) && t.id === "useful") && atLevel.some(v => inTopic(v, t.id)));
+    const topic = tabs.find(t => t.id === C.state.videoTopic) || (["A2", "B2"].includes(chosen.id) && tabs.find(t => t.id === "growth")) || tabs[0] || VIDEO_TOPICS[0];
+    // сначала деньги и развитие, потом бизнес, язык и мультики
+    const rank = { money: 0, growth: 1, business: 2, lang: 3, fun: 4 };
+    // на B2 любимые авторы идут первыми
+    const favourite = v => chosen.id === "B2" && ["Dan Martell", "007 Method"].includes(v.channel) ? 0 : 1;
+    const mineLevel = atLevel.filter(v => inTopic(v, topic.id)).sort((a, b) => chosen.id === "C1" ? 0 : favourite(a) - favourite(b) || (rank[a.topic] ?? 5) - (rank[b.topic] ?? 5));
     render(`<h1>🎬 Смотри и понимай</h1>
       <div class="levels">${VIDEO_LEVELS.map(l => `<a class="${l === chosen ? "on" : ""}" href="#video/${l.id}">${l.art} ${l.id}</a>`).join("")}</div>
       <h2>${chosen.art} ${chosen.title}</h2><p class="muted">${chosen.tip}</p>
       ${chosen.id === "C1" ? `<div class="note warn">⚠️ Цифрам дохода в таких роликах не верь на слово: часто автор продаёт курс. Учи язык и идеи, деньги проверяй.</div>` : ""}
+      <div class="topics">${tabs.map(t => {
+        const n = atLevel.filter(v => inTopic(v, t.id)).length;
+        return n ? `<button data-topic="${t.id}" class="${t === topic ? "on" : ""}" aria-pressed="${t === topic}">${t.title} <small>${n}</small></button>` : "";
+      }).join("")}</div>
       <p class="watched-count">✅ Пройдено: <b>${mineLevel.filter(v => passed(v.id)).length}</b> из ${mineLevel.length}</p>
       <div class="videos">${mineLevel.slice(0, shown).map(card).join("")}</div>
       ${shown < mineLevel.length ? `<div class="row center"><button class="primary" id="more">Показать ещё (${mineLevel.length - shown})</button></div>` : ""}
       ${notes.length ? `<h2>📔 Мой дневник</h2>${notes.slice(-10).reverse().map(([id, n]) => `<a class="card diary" href="#video/${esc(id)}"><b>${esc((all().find(v => v.id === id) || {}).title || "Видео")}</b><span>${esc(n.text.slice(0, 160))}</span></a>`).join("")}` : ""}`);
+    on("[data-topic]", b => { C.state.videoTopic = b.dataset.topic; C.save(); shown = PAGE; list(chosen.id); });
     if ($("#more")) $("#more").onclick = () => { const y = scrollY; shown += PAGE; list(chosen.id); scrollTo({ top: y, behavior: "instant" }); };
   }
 
@@ -95,6 +109,7 @@ window.Video = (tools) => {
       }
       C.state.watched[v.id] = C.day();
       C.track("videos");
+      C.note("video", v.title);
       stamp(true);
       G.sound([330, 660, 990]);
       if (!C.state.watchedPaid[v.id]) { C.state.watchedPaid[v.id] = true; G.award(15, "видео пройдено"); }
@@ -131,8 +146,9 @@ window.Video = (tools) => {
     $("#check").onclick = () => {
       const t = $("#text").value.trim();
       const found = t ? hints(t) : ["Сначала напиши хоть одно предложение."];
-      $("#hints").innerHTML = found.length
-        ? `<ul class="why-list">${found.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
+      const review = t ? C.check(t) : { notes: [] };
+      $("#hints").innerHTML = found.length || review.notes.length
+        ? `${review.notes.length ? `<div class="note wrong-box">${C.fixHtml(t, review)}</div>` : ""}<ul class="why-list">${found.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
         : `<div class="note right-box">Частых ошибок не нашёл. Полную проверку сделает Claude или преподаватель.</div>`;
     };
     $("#copy").onclick = () => {
@@ -143,15 +159,17 @@ window.Video = (tools) => {
     };
     $("#done").onclick = () => {
       const n = count($("#text").value);
-      if (n < level.words) return void ($("#total").innerHTML = `<div class="note wrong-box center">Ещё ${level.words - n} слов — и готово 💪</div>`);
+      const different = C.realWords($("#text").value).length, min = Math.ceil(level.words * 0.6);
+      if (n < level.words || different < min) return void ($("#total").innerHTML = `<div class="note wrong-box center"><b>Мало слов — попробуй понять больше 💪</b><br>Всего слов: ${n} из ${level.words}<br>Разных английских слов: ${different} из ${min}</div>`);
       keep();
       const first = !note.done;
       note.done = C.day();
       stamp(true);
       C.track("videos");
+      C.note("video", v.title);
       G.party();
       if (first) G.award(40, "видео разобрано");
-      $("#total").innerHTML = `<div class="card right-box center"><h3>Разобрано! 🎉</h3><p>Теперь перескажи вслух, не глядя в текст.</p><a class="btn primary" href="#video/${v.level}">Следующее →</a></div>`;
+      $("#total").innerHTML = `<div class="card right-box center"><h3>Разобрано! 🎉</h3><p>${first ? "+40 XP" : "XP за это видео уже получены"}</p>${C.report([["Слова, которые ты услышал(а)", note.words], ["Что ты понял(а)", note.text]], level.words)}<p>Теперь перескажи вслух, не глядя в текст.</p><a class="btn primary" href="#video/${v.level}">Следующее →</a></div>`;
     };
   }
 
