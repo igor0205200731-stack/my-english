@@ -22,7 +22,7 @@ mirror|зеркало|Look in the mirror.|Посмотри в зеркало.
 garden|сад|She works in the garden.|Она работает в саду.
 stairs|лестница|Be careful on the stairs.|Осторожно на лестнице.
 roof|крыша|There is snow on the roof.|На крыше снег.` },
-{ id:"body", level:"A1", art:"🫀", title:"Тело", words:`
+{ id:"body", level:"A1", art:"✋", title:"Тело", words:`
 head|голова|My head hurts.|У меня болит голова.
 hand|рука (кисть)|Raise your hand.|Подними руку.
 arm|рука (вся)|He broke his arm.|Он сломал руку.

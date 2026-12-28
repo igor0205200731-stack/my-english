@@ -7,7 +7,13 @@ window.Games = (tools) => {
     snow: { art: "❄️", title: "Снегопад", tag: "реакция" },
     pairs: { art: "🧊", title: "Пары", tag: "память" },
     sprint: { art: "⏱️", title: "Спринт", tag: "скорость" },
-    letters: { art: "🔤", title: "Собери слово", tag: "буквы" }
+    letters: { art: "🔤", title: "Собери слово", tag: "буквы" },
+    flight: { art: "✈️", title: "Полёт", tag: "путешествие" },
+    snowman: { art: "⛄", title: "Спаси снеговика", tag: "угадайка" },
+    ear: { art: "👂", title: "Услышь", tag: "на слух" },
+    gap: { art: "🕳️", title: "Дыра в фразе", tag: "контекст" },
+    odd: { art: "🕵️", title: "Кто лишний", tag: "логика" },
+    phrase: { art: "🏗️", title: "Стройка фраз", tag: "порядок слов" }
   };
 
   // Каждый уровень — 10 новых слов, от простых к сложным. Слова между уровнями не повторяются.
@@ -144,7 +150,8 @@ window.Games = (tools) => {
   }
 
   function menu() {
-    render(`<h1>🎮 Игры</h1><div class="picks">${Object.entries(GAMES).map(([key, g]) => {
+    const chats = Object.keys(C.state.phone.done).length;
+    render(`<h1>🎮 Игры</h1><div class="picks">${pick({ href: "#phone", art: "📱", level: "общение", title: "Переписка", note: `чат ${Math.min(chats + 1, PHONE.length)} из ${PHONE.length}`, part: chats / PHONE.length * 100 })}${Object.entries(GAMES).map(([key, g]) => {
       const done = Object.keys(passed(key)).length;
       return pick({ href: "#games/" + key, art: g.art, level: g.tag, title: g.title, note: `уровень ${unlocked(key)} из ${TOTAL}`, part: done / TOTAL * 100 });
     }).join("")}</div>`);
@@ -215,7 +222,7 @@ window.Games = (tools) => {
       let lives = 3, caught = 0, points = 0, combo = 0, i = 0;
       render(`${back("snow")}<div class="game-top"><b id="lives"></b><div class="prompt small-prompt"><small class="muted">${MODES[mode][0]} ${MODES[mode][1]}</small><b id="ask"></b></div><b id="score"></b></div>
         <div class="combo" id="combo"><div class="bar"><i id="meter"></i></div><b id="mode"></b></div>
-        <div class="sky" id="sky"><div class="flakes" id="flakes"></div><div id="praise" role="status"></div><span class="ground" aria-hidden="true">🌲 ⛄ 🌲</span></div>
+        <div class="sky" id="sky"><div class="flakes" id="flakes"></div><div id="praise" role="status"></div><img class="preload" src="img/sky-peak.svg" alt=""></div>
         <div class="card basket"><h3>🧺 Поймано <span class="muted small">уровень ${level.n} · ${esc(WORLDS[level.world])} · ${level.cefr}</span></h3><div id="basket"><p class="muted small">Тут появятся слова с переводом.</p></div></div>`);
       const flakes = $("#flakes"), sky = $("#sky");
       const hud = () => {
@@ -364,6 +371,222 @@ window.Games = (tools) => {
       next();
     }
   };
+
+
+  /* ---------- Общий движок игр с вариантами ---------- */
+  // make(слово, колода, состояние) → { html, options, correct, say, after, seconds }
+  function quiz(key, level, make) {
+    const words = deck(level), goal = 10;
+    let lives = 3, right = 0, combo = 0, i = 0;
+    render(`${back(key)}<div class="game-top"><b id="lives"></b><div class="bar big"><i id="progress"></i></div><b id="score"></b></div>
+      <div id="stage"></div><div id="cheer" class="praise-line" role="status"></div>`);
+    const stage = $("#stage");
+    const hud = () => {
+      $("#lives").textContent = "❤️".repeat(lives);
+      $("#score").textContent = `${right}/${goal}`;
+      $("#progress").style.width = right / goal * 100 + "%";
+    };
+    const next = () => {
+      if (!stage.isConnected) return;
+      hud();
+      if (!lives) return finish(key, level, right, 0, "Не в этот раз", `Верно ${right} из ${goal}`);
+      if (right >= goal) return finish(key, level, right, lives, "Уровень пройден!", "Жизней осталось: " + lives);
+      const q = make(words[i++ % words.length], words, { right, goal, lives });
+      stage.innerHTML = `${q.html}${q.seconds ? `<div class="bar clockbar"><i style="animation:drain ${q.seconds}s linear forwards"></i></div>` : ""}
+        <div class="options">${q.options.map((o, k) => `<button data-k="${k}">${esc(o)}</button>`).join("")}</div><div id="after"></div>`;
+      if (q.say) C.speak(q.say);
+      if ($("#replay")) $("#replay").onclick = () => C.speak(q.say);
+      let done = false, timer;
+      const settle = picked => {
+        if (done || !stage.isConnected) return;
+        done = true;
+        clearTimeout(timer);
+        const ok = picked === q.correct;
+        stage.querySelectorAll("[data-k]").forEach(b => {
+          b.disabled = true;
+          const value = q.options[Number(b.dataset.k)];
+          if (value === q.correct) b.classList.add("right");
+          else if (value === picked) b.classList.add("wrong");
+        });
+        const bar = stage.querySelector(".clockbar i");
+        if (bar) bar.style.animationPlayState = "paused";
+        if (q.after) $("#after").innerHTML = `<div class="note center">${q.after}</div>`;
+        if (ok) {
+          right++;
+          combo++;
+          G.sound(combo >= 4 ? [784, 988, 1319] : [659, 988]);
+          if (combo >= 4) {
+            const [en, ru] = phrase(PRAISE, "praise");
+            $("#cheer").innerHTML = `<b>🔥 ${esc(en)}</b> <span>${esc(ru)}</span>`;
+          }
+        } else {
+          lives--;
+          combo = 0;
+          $("#cheer").innerHTML = "";
+          G.sound([220]);
+        }
+        hud();
+        setTimeout(next, ok ? (q.after ? 1400 : 700) : 1900);
+      };
+      stage.querySelectorAll("[data-k]").forEach(b => b.onclick = () => settle(q.options[Number(b.dataset.k)]));
+      if (q.seconds) timer = setTimeout(() => settle(null), q.seconds * 1000);
+    };
+    next();
+  }
+
+  const others = (list, w, field, n) => shuffle(list.filter(x => x[field] !== w[field])).slice(0, n).map(x => x[field]);
+  const examples = () => new Map(C.allWords().filter(w => w.ex).map(w => [w.en, w.ex]));
+  const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  Object.assign(PLAY, {
+    flight(level) {
+      quiz("flight", level, (w, words, s) => ({
+        html: `<div class="airspace"><span class="plane-icon" style="left:${4 + s.right / s.goal * 80}%;top:${8 + (3 - s.lives) * 24}%">✈️</span><span class="goal-flag">🏝️</span></div>
+          <div class="prompt"><b>${esc(w.ru)}</b></div>`,
+        options: shuffle([w.en, ...others(words, w, "en", 2)]),
+        correct: w.en,
+        seconds: Math.max(4.5, 8 - level.n * 0.02)
+      }));
+    },
+
+    ear(level) {
+      quiz("ear", level, (w, words) => ({
+        html: `<div class="prompt"><button class="primary listen" id="replay">🔊</button><span class="muted">Что ты слышишь?</span></div>`,
+        options: shuffle([w.ru, ...others(words, w, "ru", 3)]),
+        correct: w.ru,
+        say: w.en,
+        after: `<b>${esc(w.en)}</b> — ${esc(w.ru)}`
+      }));
+    },
+
+    gap(level) {
+      const ex = examples();
+      quiz("gap", level, (w, words) => {
+        const sentence = ex.get(w.en), re = new RegExp(`(^|[^A-Za-z])${escapeRe(w.en)}(?![A-Za-z])`, "i");
+        const fits = sentence && re.test(sentence);
+        return {
+          html: fits
+            ? `<div class="prompt"><b>${esc(sentence.replace(re, "$1___"))}</b><span class="muted">${esc(RU[sentence] || "")}</span></div>`
+            : `<div class="prompt"><b>${esc(w.ru)}</b><span class="muted">Выбери слово</span></div>`,
+          options: shuffle([w.en, ...others(words, w, "en", 3)]),
+          correct: w.en,
+          after: fits ? `${esc(sentence)}` : ""
+        };
+      });
+    },
+
+    odd(level) {
+      quiz("odd", level, (w) => {
+        const family = WORDS.filter(x => x.title === w.title);
+        const same = [w, ...shuffle(family.filter(x => x.en !== w.en)).slice(0, 2)];
+        const stranger = shuffle(WORDS.filter(x => x.title !== w.title))[0];
+        const all = shuffle([...same, stranger]);
+        return {
+          html: `<div class="prompt"><b>Что не из темы?</b><span class="muted">Три слова — «${esc(w.title)}»</span></div>`,
+          options: all.map(x => x.en),
+          correct: stranger.en,
+          after: all.map(x => `<b>${esc(x.en)}</b> ${esc(x.ru)}`).join(" · ")
+        };
+      });
+    },
+
+    phrase(level) {
+      const ex = examples();
+      const long = s => s && s.split(" ").length >= 3 && RU[s];
+      let list = level.words.map(w => ex.get(w.en)).filter(long);
+      if (list.length < 5) list = list.concat(shuffle([...ex.values()].filter(long)).slice(0, 5 - list.length));
+      list = shuffle(list).slice(0, 5);
+      let lives = 3, i = 0;
+      const next = () => {
+        if (!lives) return finish("phrase", level, i, 0, "Стройка встала", `Построено ${i} из ${list.length}`);
+        if (i >= list.length) return finish("phrase", level, i, lives, "Уровень пройден!", "Все фразы построены");
+        const sentence = list[i], tokens = sentence.split(" ");
+        const bank = shuffle(tokens.map((t, k) => k));
+        let placed = 0;
+        render(`${back("phrase")}<div class="game-top"><b id="lives">${"❤️".repeat(lives)}</b><div class="bar big"><i style="width:${i / list.length * 100}%"></i></div><b>${i + 1}/${list.length}</b></div>
+          <div class="prompt"><b>${esc(RU[sentence])}</b></div><div class="slots" id="slots"></div><div class="bank" id="bank">${bank.map(k => `<button data-w="${k}">${esc(tokens[k])}</button>`).join("")}</div><div id="fb"></div>`);
+        const solved = () => {
+          document.querySelectorAll("#bank button").forEach(b => b.disabled = true);
+          C.speak(sentence);
+          $("#fb").innerHTML = `<div class="verdict ${lives ? "good" : "bad"}"><div class="answer">${esc(sentence)}</div><button class="primary" id="go">Дальше →</button></div>`;
+          $("#go").onclick = () => { if (lives) i++; next(); };
+        };
+        on("[data-w]", b => {
+          // одинаковые слова взаимозаменяемы
+          if (tokens[Number(b.dataset.w)] !== tokens[placed]) {
+            lives--;
+            $("#lives").textContent = "❤️".repeat(lives);
+            b.classList.add("wrong");
+            setTimeout(() => b.classList.remove("wrong"), 500);
+            G.sound([220]);
+            if (!lives) solved();
+            return;
+          }
+          b.disabled = true;
+          $("#slots").insertAdjacentHTML("beforeend", `<button disabled>${esc(tokens[placed])}</button>`);
+          placed++;
+          G.sound([523 + placed * 50]);
+          if (placed === tokens.length) solved();
+        });
+      };
+      next();
+    },
+
+    snowman(level) {
+      const words = shuffle(deck(level).filter(w => /^[a-z' -]{3,18}$/i.test(w.en))).slice(0, 5);
+      let lives = 3, i = 0, saved = 0;
+      const next = () => {
+        const w = words[i];
+        if (!lives) return finish("snowman", level, saved, 0, "Снеговик растаял", `Спасено ${saved} из ${words.length}`);
+        if (!w) return finish("snowman", level, saved, lives, "Уровень пройден!", `Спасено снеговиков: ${saved}`);
+        const answer = w.en.toLowerCase(), guessed = new Set();
+        let misses = 0, over = false;
+        render(`${back("snowman")}<div class="game-top"><b>${"❤️".repeat(lives)}</b><div class="bar big"><i style="width:${i / words.length * 100}%"></i></div><b>${i + 1}/${words.length}</b></div>
+          <div class="yard"><span id="man">⛄</span><i id="puddle"></i></div>
+          <div class="prompt"><span class="muted">${esc(w.ru)}</span><b id="mask"></b></div>
+          <div class="keys">${"abcdefghijklmnopqrstuvwxyz".split("").map(c => `<button data-c="${c}">${c}</button>`).join("")}</div><div id="fb"></div>`);
+        const mask = () => $("#mask").textContent = [...answer].map(c => !/[a-z]/.test(c) ? (c === " " ? "   " : c) : guessed.has(c) || over ? c : "_").join(" ");
+        const end = ok => {
+          over = true;
+          mask();
+          document.removeEventListener("keydown", typed);
+          document.querySelectorAll(".keys button").forEach(b => b.disabled = true);
+          if (ok) { saved++; G.sound([659, 988, 1319]); C.speak(w.en); } else { lives--; G.sound([220]); }
+          $("#fb").innerHTML = `<div class="verdict ${ok ? "good" : "bad"}"><div class="answer">${esc(w.en)} = ${esc(w.ru)}</div><button class="primary" id="go">Дальше →</button></div>`;
+          $("#go").onclick = () => { i++; next(); };
+          $("#go").focus();
+        };
+        const guess = c => {
+          const button = document.querySelector(`.keys [data-c="${c}"]`);
+          if (over || !button || button.disabled) return;
+          button.disabled = true;
+          if (answer.includes(c)) {
+            guessed.add(c);
+            button.classList.add("right");
+            G.sound([784]);
+          } else {
+            misses++;
+            button.classList.add("wrong");
+            $("#man").style.transform = `scale(${1 - misses * 0.13})`;
+            $("#puddle").style.width = misses * 30 + "px";
+            G.sound([262]);
+          }
+          mask();
+          if ([...answer].every(x => !/[a-z]/.test(x) || guessed.has(x))) end(true);
+          else if (misses >= 6) end(false);
+        };
+        // можно печатать и на клавиатуре
+        const typed = e => {
+          if (!document.getElementById("man")) return document.removeEventListener("keydown", typed);
+          if (/^[a-z]$/i.test(e.key) && !e.ctrlKey && !e.metaKey) guess(e.key.toLowerCase());
+        };
+        document.addEventListener("keydown", typed);
+        on("[data-c]", b => guess(b.dataset.c));
+        mask();
+      };
+      next();
+    }
+  });
 
   // адреса: #games, #games/snow (уровни), #games/snow-w3 (мир), #games/snow-3 (игра)
   return function games(sub = "") {

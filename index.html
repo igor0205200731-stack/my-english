@@ -4,7 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Мой английский</title>
-<link rel="stylesheet" href="style.css">
+<script>
+// если файл не догрузился (слабый интернет), предлагаем обновить страницу вместо пустого экрана
+(function () {
+  var shown = false, started = false;
+  addEventListener("load", function () { started = true; });
+  addEventListener("error", function (e) {
+    var file = e.target && e.target.tagName === "SCRIPT";
+    if (shown || (!file && (started || !e.message))) return;
+    shown = true;
+    var add = function () {
+      var box = document.createElement("div");
+      box.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:99;padding:16px;border-radius:16px;background:#0a4a9e;color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center";
+      box.innerHTML = 'Не всё загрузилось. <button style="margin-left:8px;padding:8px 16px;border:0;border-radius:10px;background:#ffd84d;color:#0c2344;font:700 15px system-ui;cursor:pointer">Обновить</button>';
+      box.querySelector("button").onclick = function () { location.reload(); };
+      document.body.appendChild(box);
+    };
+    if (document.body) add(); else addEventListener("DOMContentLoaded", add);
+  }, true);
+})();
+</script>
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="side">
@@ -42,29 +62,34 @@
 <aside class="rail" id="rail" aria-label="Мой день"></aside>
 </div>
 
-<script src="data/words.js"></script>
-<script src="data/grammar.js"></script>
-<script src="data/practice.js"></script>
-<script src="data/teach.js"></script>
-<script src="data/path.js"></script>
-<script src="data/ru.js"></script>
-<script src="data/live.js"></script>
-<script src="data/business.js"></script>
-<script src="data/videos.js"></script>
-<script src="data/videos_more.js"></script>
-<script src="data/words2.js"></script>
-<script src="data/hard.js"></script>
-<script src="data/more.js"></script>
-<script src="data/business2.js"></script>
-<script src="data/more_live.js"></script>
-<script src="data/business_why.js"></script>
-<script src="js/core.js"></script>
-<script src="js/game.js"></script>
-<script src="js/live.js"></script>
-<script src="js/course.js"></script>
-<script src="js/business.js"></script>
-<script src="js/video.js"></script>
-<script src="js/games.js"></script>
-<script src="js/app.js"></script>
+<script src="data/words.js?v=2"></script>
+<script src="data/grammar.js?v=2"></script>
+<script src="data/practice.js?v=2"></script>
+<script src="data/teach.js?v=2"></script>
+<script src="data/path.js?v=2"></script>
+<script src="data/ru.js?v=2"></script>
+<script src="data/live.js?v=2"></script>
+<script src="data/business.js?v=2"></script>
+<script src="data/videos.js?v=2"></script>
+<script src="data/videos_more.js?v=2"></script>
+<script src="data/videos_extra.js?v=2"></script>
+<script src="data/videos_extra2.js?v=2"></script>
+<script src="data/videos_extra3.js?v=2"></script>
+<script src="data/words2.js?v=2"></script>
+<script src="data/hard.js?v=2"></script>
+<script src="data/more.js?v=2"></script>
+<script src="data/business2.js?v=2"></script>
+<script src="data/more_live.js?v=2"></script>
+<script src="data/business_why.js?v=2"></script>
+<script src="data/phone.js?v=2"></script>
+<script src="js/core.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
+<script src="js/live.js?v=2"></script>
+<script src="js/course.js?v=2"></script>
+<script src="js/business.js?v=2"></script>
+<script src="js/video.js?v=2"></script>
+<script src="js/games.js?v=2"></script>
+<script src="js/phone.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

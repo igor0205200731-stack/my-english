@@ -17,7 +17,7 @@
     basics: "👋", family: "👨‍👩‍👧", daily: "⏰", food: "🍔", travel: "✈️", work: "💼", talk: "💬", teaching: "🎓", phrasal: "🧩", connect: "🔗", own: "⭐",
     be: "🙋", articles: "🔤", ps: "🔁", there: "📍", pc: "⏳", past: "⏪", future: "🔮", compare: "⚖️", modals: "💪", pp: "🏅", cond1: "🌧️", gerund: "🎨", passive: "🏗️", reported: "📣", cond3: "💭",
     A1: "🐣", A2: "🚶", B1: "🏃", B2: "🚀",
-    meet: "🤝", cafe: "☕", street: "🗺️", doctor: "🩺", job: "👔", lesson: "🧑‍🏫", opinion: "💡",
+    meet: "🤝", cafe: "☕", street: "🗺️", doctor: "🩺", job: "👔", lesson: "📚", opinion: "💡",
     r1: "🌅", r2: "🍞", r3: "🎯", r4: "🎓"
   };
   const SHORT = { be: "am · is · are", articles: "a · an · the", ps: "Привычки", there: "There is", pc: "Прямо сейчас", past: "Прошлое", future: "Будущее", compare: "Сравнения", modals: "can · must", pp: "Мой опыт", cond1: "Если…", gerund: "-ing или to", passive: "Пассив", reported: "Он сказал…", cond3: "Если бы…" };
@@ -426,7 +426,7 @@
       render(`<a class="back" href="#listening">← Уровни</a><h1>Диктант ${level}</h1><p class="muted">Фраза ${i + 1} из ${queue.length}</p>
         <div class="card"><div class="row"><button class="primary" id="play">🔊 Слушать</button><button id="slow">🐢 Медленно</button><button id="fast">⚡ Быстро</button></div>
           <label for="ans">Напиши, что слышишь</label><input id="ans" autocomplete="off" spellcheck="false">
-          <div class="row"><button id="check">Проверить</button></div><div id="fb"></div></div>`);
+          <div class="row"><button id="check">Проверить</button><button class="ghost" id="idk">🤷 Не знаю</button></div><div id="fb"></div></div>`);
       $("#play").onclick = () => C.speak(phrase);
       $("#slow").onclick = () => C.speak(phrase, 0.6);
       $("#fast").onclick = () => C.speak(phrase, 1.25);
@@ -436,6 +436,7 @@
         if (checked) { i++; return next(); }
         if (!v.trim()) return;
         checked = true;
+        $("#idk").hidden = true;
         C.state.resume[key] = { queue, i: i + 1 };
         const r = C.compare(phrase, v);
         C.state.dictation[level] = [...(C.state.dictation[level] || []), r.score].slice(-10);
@@ -452,6 +453,29 @@
           <p class="muted small">🗣️ Повтори вслух 3 раза</p></div>`;
         $("#again-say").onclick = () => C.speak(phrase);
         $("#check").textContent = "Дальше →";
+        $("#ans").focus();
+      };
+      // не получилось разобрать: показываем фразу, написание и перевод
+      $("#idk").onclick = () => {
+        if (checked) return;
+        checked = true;
+        C.state.resume[key] = { queue, i: i + 1 };
+        C.state.dictation[level] = [...(C.state.dictation[level] || []), 0].slice(-10);
+        C.save();
+        G.miss();
+        const words = phrase.split(" ");
+        $("#idk").hidden = true;
+        $("#check").textContent = "Дальше →";
+        $("#fb").innerHTML = `<div class="result bad">
+          <h3>Вот что там было 👇</h3>
+          <div class="phrase"><b>${esc(phrase)}</b>${tr(phrase)}<div class="row center"><button id="again-say">🔊 Ещё раз</button><button id="slow-say">🐢 Медленно</button></div></div>
+          <p class="muted small">Как пишется: нажми на слово, чтобы услышать его отдельно.</p>
+          <div class="spell">${words.map(w => `<button data-word="${esc(w.replace(/[.,!?]/g, ""))}">${esc(w)}</button>`).join("")}</div>
+          <p class="muted small">✍️ Перепиши фразу в поле выше и скажи вслух — так запомнится.</p></div>`;
+        $("#again-say").onclick = () => C.speak(phrase);
+        $("#slow-say").onclick = () => C.speak(phrase, 0.6);
+        on("[data-word]", b => C.speak(b.dataset.word, 0.8));
+        $("#ans").value = "";
         $("#ans").focus();
       };
       $("#check").onclick = check;
@@ -737,12 +761,13 @@
   const business = window.Business({ $, on, render, esc, shuffle });
   const video = window.Video({ $, on, render, esc, addWord });
   const games = window.Games({ $, on, render, esc, shuffle, pick });
-  const pages = { video, games, business, course, live, home, path, test, words, grammar, listening, speaking, reading, teach, settings };
+  const phone = window.Phone({ $, on, onEnter, render, esc });
+  const pages = { phone, video, games, business, course, live, home, path, test, words, grammar, listening, speaking, reading, teach, settings };
   function route() {
     const [page, sub] = location.hash.slice(1).split("/");
     if (window.speechSynthesis) speechSynthesis.cancel();
     document.body.dataset.page = pages[page] ? page : "home";
-    document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + (pages[page] ? page : "home")));
+    document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + (page === "phone" ? "games" : pages[page] ? page : "home")));
     remind(pages[page] ? page : "home", !!sub);
     (pages[page] || home)(sub);
     G.refresh();

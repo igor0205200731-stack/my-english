@@ -658,6 +658,109 @@ a.level-tile:hover { transform: translateY(-4px); border-color: var(--tint); }
 /* наведение не должно выглядеть как «верно» */
 .options button:hover:not(:disabled) { border-color: #2383dd; }
 
+/* ---------- Новые игры ---------- */
+.airspace { position: relative; height: 170px; margin-bottom: 12px; overflow: hidden; border-radius: 24px; background: linear-gradient(180deg, #0a4a9e, #2383dd 60%, #a9dcff 84%, #fff 84%); }
+.plane-icon { position: absolute; font-size: 44px; transition: left .7s, top .7s; }
+.goal-flag { position: absolute; right: 10px; bottom: 8px; font-size: 40px; }
+.clockbar { margin: 0 0 4px; }
+.clockbar i { animation-timing-function: linear; }
+@keyframes drain { from { width: 100%; } to { width: 0; } }
+.praise-line { min-height: 34px; margin-top: 12px; text-align: center; }
+.praise-line b { font: 800 24px var(--display); color: var(--coral); display: inline-block; animation: pop .5s; }
+.praise-line span { color: var(--muted); }
+.yard { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 150px; margin-bottom: 10px; border-radius: 24px; background: linear-gradient(180deg, #7cc6ff, #dff1ff 75%, #fff 75%); }
+#man { font-size: 108px; line-height: 1.1; transform-origin: bottom center; transition: transform .4s; }
+.yard i { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; width: 0; height: 14px; border-radius: 50%; background: #7cc6ff; transition: width .4s; }
+#mask { white-space: pre-wrap; letter-spacing: .04em; }
+.keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+.keys button { width: 46px; padding: 9px 0; font-size: 20px; }
+.keys button.right { background: color-mix(in srgb, var(--good) 25%, var(--card)); border-color: var(--good); }
+.keys button.wrong { background: color-mix(in srgb, var(--bad) 22%, var(--card)); border-color: var(--bad); }
+.bank button.wrong { border-color: var(--bad); animation: shake .35s; }
+
+/* ---------- Зимняя ночь в «Снегопаде» ---------- */
+.sky, .sky.peak { background: #143a7a url("img/sky-night.svg") center bottom / cover no-repeat; }
+.sky.peak { background: #b4327f url("img/sky-peak.svg") center bottom / cover no-repeat; }
+.preload { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sky .flake, .sky.peak .flake { min-height: 76px; border: 2px solid rgba(255, 255, 255, .95); border-radius: 26px; font-size: 19px; font-weight: 700; background: linear-gradient(160deg, rgba(255, 255, 255, .97), rgba(196, 230, 255, .93)); box-shadow: 0 0 0 5px rgba(160, 215, 255, .22), 0 12px 26px -8px rgba(0, 10, 50, .65); }
+.flake::before { content: "❄"; display: block; font-size: 17px; line-height: 1.1; color: #2383dd; animation: spin 4s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+.sky.peak .flake { border-color: #ffd84d; background: linear-gradient(160deg, #fff, #ffe59a); box-shadow: 0 0 22px 6px rgba(255, 216, 77, .8); }
+.sky.peak .flake::before { content: "✦"; color: #e58a00; }
+.sky .flake.right, .sky.peak .flake.right { background: #9ef0c4; }
+.sky .flake.wrong, .sky.peak .flake.wrong { background: #ffc2c9; }
+.airspace { background: url("img/sky-night.svg") center 30% / cover; }
+.yard { background: url("img/sky-night.svg") center bottom / cover; }
+.yard #man { filter: drop-shadow(0 0 14px rgba(255, 255, 255, .85)); }
+
+.spell { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin: 8px 0 4px; }
+.spell button { font: 700 22px var(--display); letter-spacing: .03em; }
+
+/* ---------- Свой зимний пейзаж у каждой вкладки ---------- */
+body[data-page="home"] { --scene: url("img/bg/home.svg"); }
+body[data-page="course"] { --scene: url("img/bg/course.svg"); }
+body[data-page="video"] { --scene: url("img/bg/video.svg"); }
+body[data-page="games"] { --scene: url("img/bg/games.svg"); }
+body[data-page="path"] { --scene: url("img/bg/path.svg"); }
+body[data-page="words"] { --scene: url("img/bg/words.svg"); }
+body[data-page="grammar"] { --scene: url("img/bg/grammar.svg"); }
+body[data-page="listening"] { --scene: url("img/bg/listening.svg"); }
+body[data-page="speaking"] { --scene: url("img/bg/speaking.svg"); }
+body[data-page="live"] { --scene: url("img/bg/live.svg"); }
+body[data-page="reading"] { --scene: url("img/bg/reading.svg"); }
+body[data-page="teach"] { --scene: url("img/bg/teach.svg"); }
+body[data-page="business"] { --scene: url("img/bg/business.svg"); }
+body[data-page="settings"] { --scene: url("img/bg/settings.svg"); }
+body[data-page="test"] { --scene: url("img/bg/test.svg"); }
+body { --scene: url("img/bg/home.svg"); }
+body[data-page] { background: var(--scene) center bottom / cover no-repeat fixed; background-color: var(--bg); }
+:root[data-look="night"] body[data-page] { background: linear-gradient(rgba(5, 13, 32, .84), rgba(5, 13, 32, .72)), var(--scene) center bottom / cover no-repeat fixed; background-color: var(--bg); }
+.land { display: none; }
+#app > h1, #app > h2 { text-shadow: 0 1px 0 rgba(255, 255, 255, .6), 0 0 18px var(--card); }
+#app > .muted, #app > p.muted { text-shadow: 0 0 10px var(--card), 0 0 4px var(--card); font-weight: 600; }
+
+/* ---------- Телефон ---------- */
+body[data-page="phone"] { --scene: url("img/bg/live.svg"); --tint: var(--cyan); }
+.phone { max-width: 430px; margin: 10px auto; overflow: hidden; border: 10px solid #101a30; border-radius: 44px; background: var(--card); box-shadow: 0 30px 60px -28px rgba(6, 24, 66, .8); }
+.phone-bar { display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: #fff; background: linear-gradient(120deg, #0a4a9e, #2383dd); }
+.phone-bar > i { font-style: normal; font-size: 30px; }
+.phone-bar b { display: block; font: 700 18px var(--display); line-height: 1.2; }
+.phone-bar small { display: block; font-size: 12px; opacity: .85; }
+.phone-bar > span { margin-left: auto; font-weight: 700; }
+.screen-chat { display: flex; flex-direction: column; gap: 8px; height: clamp(300px, calc(100vh - 360px), 520px); overflow-y: auto; padding: 14px; background: var(--card-2); }
+.sms { max-width: 84%; padding: 9px 14px; border-radius: 18px; line-height: 1.4; overflow-wrap: anywhere; animation: rise .3s; }
+.sms.them { align-self: flex-start; background: var(--card); border-bottom-left-radius: 5px; box-shadow: 0 2px 6px rgba(10, 40, 90, .12); }
+.sms.me { align-self: flex-end; color: #fff; background: linear-gradient(135deg, #2383dd, #5a4bd1); border-bottom-right-radius: 5px; }
+.sms.tip { align-self: center; max-width: 96%; font-size: 14px; text-align: center; background: color-mix(in srgb, #ffc531 25%, var(--card)); border: 1px solid #ffc531; }
+.sms button { padding: 0 6px; font-size: 13px; box-shadow: none; }
+.typing { display: flex; gap: 4px; padding: 14px; }
+.typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); animation: typing 1s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; }
+.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes typing { 30% { translate: 0 -5px; opacity: .4; } }
+.phone-task { padding: 8px 14px; font-size: 14px; font-weight: 600; border-top: 1px solid var(--line); }
+.phone-input { display: flex; gap: 8px; padding: 10px 12px 16px; }
+.phone-input input { flex: 1; min-width: 0; border-radius: 22px; }
+.phone-input button { flex: none; padding: 8px 14px; }
+.contacts { display: flex; flex-direction: column; }
+.contact { display: flex; align-items: center; gap: 14px; padding: 13px 18px; text-decoration: none; color: var(--text); border-bottom: 1px solid var(--line); }
+.contact i { font-style: normal; font-size: 34px; }
+.contact span { flex: 1; min-width: 0; }
+.contact b { display: block; }
+.contact small { display: block; font-size: 13px; color: var(--muted); }
+.contact em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--muted); }
+.contact.won em { color: #c57600; font-size: 15px; }
+.contact.now { background: color-mix(in srgb, #2383dd 14%, transparent); }
+.contact.locked { opacity: .5; }
+a.contact:hover { background: var(--card-2); }
+
+/* ---------- Печать «Пройдено» ---------- */
+.stamp { position: absolute; left: 50%; top: 50%; translate: -50% -50%; rotate: -14deg; padding: 4px 16px; border: 4px double #fff; border-radius: 12px; font: 800 20px var(--display); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; white-space: nowrap; color: #fff; background: rgba(13, 124, 74, .9); box-shadow: 0 8px 20px rgba(0, 0, 0, .45); animation: stamped .45s cubic-bezier(.2, 1.6, .4, 1); pointer-events: none; }
+@keyframes stamped { from { transform: scale(2.4); } }
+.screen .stamp { top: auto; bottom: 8px; left: auto; right: 0; font-size: 26px; }
+.video.won .shot img { filter: saturate(.55) brightness(.8); }
+.watched-count { font-weight: 700; }
+
 /* ---------- Узкий экран ---------- */
 @media (max-width: 860px) {
   .side { position: relative; inset: auto; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--line); }

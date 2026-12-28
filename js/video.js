@@ -28,9 +28,14 @@ window.Video = (tools) => {
 
   const count = text => (text.match(/[A-Za-z']+/g) || []).length;
 
+  const passed = id => !!(C.state.watched[id] || (C.state.notes[id] && C.state.notes[id].done));
+  const STAMP = `<u class="stamp">✓ Пройдено</u>`;
+  const PAGE = 24;
+  let shown = PAGE, shownLevel = "";
+
   function card(v) {
-    const done = C.state.notes[v.id] && C.state.notes[v.id].done;
-    return `<a class="video ${done ? "won" : ""}" href="#video/${v.id}"><span class="shot"><img src="${thumb(v.id)}" alt="" loading="lazy"><i>${done ? "✓" : "▶"}</i></span><b>${esc(v.title)}</b><small>${esc(v.channel)}</small></a>`;
+    const done = passed(v.id);
+    return `<a class="video ${done ? "won" : ""}" href="#video/${v.id}"><span class="shot"><img src="${thumb(v.id)}" alt="" loading="lazy">${done ? STAMP : "<i>▶</i>"}</span><b>${esc(v.title)}</b><small>${esc(v.channel)}</small></a>`;
   }
 
   function list(level) {
@@ -38,12 +43,17 @@ window.Video = (tools) => {
     const chosen = VIDEO_LEVELS.find(l => l.id === level) || VIDEO_LEVELS.find(l => l.id === C.state.videoLevel) || VIDEO_LEVELS[0];
     C.state.videoLevel = chosen.id;
     C.save();
+    if (shownLevel !== chosen.id) { shown = PAGE; shownLevel = chosen.id; }
+    const mineLevel = all().filter(v => v.level === chosen.id);
     render(`<h1>🎬 Смотри и понимай</h1>
       <div class="levels">${VIDEO_LEVELS.map(l => `<a class="${l === chosen ? "on" : ""}" href="#video/${l.id}">${l.art} ${l.id}</a>`).join("")}</div>
       <h2>${chosen.art} ${chosen.title}</h2><p class="muted">${chosen.tip}</p>
       ${chosen.id === "C1" ? `<div class="note warn">⚠️ Цифрам дохода в таких роликах не верь на слово: часто автор продаёт курс. Учи язык и идеи, деньги проверяй.</div>` : ""}
-      <div class="videos">${all().filter(v => v.level === chosen.id).map(card).join("")}</div>
+      <p class="watched-count">✅ Пройдено: <b>${mineLevel.filter(v => passed(v.id)).length}</b> из ${mineLevel.length}</p>
+      <div class="videos">${mineLevel.slice(0, shown).map(card).join("")}</div>
+      ${shown < mineLevel.length ? `<div class="row center"><button class="primary" id="more">Показать ещё (${mineLevel.length - shown})</button></div>` : ""}
       ${notes.length ? `<h2>📔 Мой дневник</h2>${notes.slice(-10).reverse().map(([id, n]) => `<a class="card diary" href="#video/${esc(id)}"><b>${esc((all().find(v => v.id === id) || {}).title || "Видео")}</b><span>${esc(n.text.slice(0, 160))}</span></a>`).join("")}` : ""}`);
+    if ($("#more")) $("#more").onclick = () => { const y = scrollY; shown += PAGE; list(chosen.id); scrollTo({ top: y, behavior: "instant" }); };
   }
 
   function watch(v) {
@@ -56,7 +66,8 @@ window.Video = (tools) => {
       C.save();
     };
     render(`<a class="back" href="#video/${v.level}">← Видео</a><h1>${esc(v.title)}</h1>
-      <a class="screen" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer"><img src="${thumb(v.id)}" alt="Открыть видео на YouTube"><i>▶</i></a>
+      <a class="screen" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer"><img src="${thumb(v.id)}" alt="Открыть видео на YouTube"><i>▶</i>${passed(v.id) ? STAMP : ""}</a>
+      <div class="row center"><button id="seen" class="${passed(v.id) ? "" : "primary play"}"></button></div>
       <p class="muted center">${level.tip} Откроется в новой вкладке — потом вернись сюда.</p>
       <div class="card"><h3>1️⃣ Какие слова услышал(а)?</h3><input id="words" value="${esc(note.words)}" placeholder="money, brand, start …">
         <div class="row"><input id="one" class="short" placeholder="Слово"><input id="tr1" class="short" placeholder="Перевод"><button id="addword">＋ в карточки</button><span id="wmsg" class="muted"></span></div></div>
@@ -67,6 +78,28 @@ window.Video = (tools) => {
         <div class="row"><button id="voice">🎙 Наговорить</button><button id="check">🔍 Проверить</button><button id="copy">🤖 Скопировать для Claude</button></div>
         <p id="status" class="muted small"></p><div id="hints"></div></div>
       <div class="row center"><button class="primary play" id="done">✅ Готово</button></div><div id="total"></div>`);
+
+    const seenButton = () => { $("#seen").textContent = passed(v.id) ? "↺ Снять печать" : "✅ Посмотрел(а), поставить печать"; $("#seen").className = passed(v.id) ? "" : "primary play"; };
+    const stamp = on => {
+      $(".screen .stamp")?.remove();
+      if (on) $(".screen").insertAdjacentHTML("beforeend", STAMP);
+      seenButton();
+    };
+    seenButton();
+    $("#seen").onclick = () => {
+      if (passed(v.id)) {
+        delete C.state.watched[v.id];
+        if (note.done) { delete note.done; C.state.notes[v.id] = note; }
+        C.save();
+        return stamp(false);
+      }
+      C.state.watched[v.id] = C.day();
+      C.track("videos");
+      stamp(true);
+      G.sound([330, 660, 990]);
+      if (!C.state.watchedPaid[v.id]) { C.state.watchedPaid[v.id] = true; G.award(15, "видео пройдено"); }
+      C.save();
+    };
 
     const meter = () => {
       const n = count($("#text").value);
@@ -114,6 +147,7 @@ window.Video = (tools) => {
       keep();
       const first = !note.done;
       note.done = C.day();
+      stamp(true);
       C.track("videos");
       G.party();
       if (first) G.award(40, "видео разобрано");

@@ -22,6 +22,7 @@ window.Live = (tools) => {
     render(`<h1>Говори как свой</h1>
       <div class="picks">
         ${CHATS.map(c => pick({ href: "#live/" + c.id, art: c.art, level: "чат", title: c.title, note: C.state.chats[c.id] ? "пройден" : "🎧 на слух", won: C.state.chats[c.id] })).join("")}
+        ${pick({ href: "#live/test", art: "📝", level: "тест", title: "Тест по сленгу", note: C.state.games.slang ? "рекорд " + C.state.games.slang + "/10" : "10 вопросов" })}
         ${pick({ href: "#live/ear", art: "👂", level: "слух", title: "Поймай фразу", note: "gonna, wanna…" })}
         ${pick({ href: "#live/words", art: "😎", level: "слова", title: "Сленг", note: SLANG.reduce((n, g) => n + g.items.length, 0) + " выражений" })}
       </div>
@@ -121,7 +122,9 @@ window.Live = (tools) => {
 
   function words() {
     const mine = new Set(C.state.own.map(w => w.en));
-    render(`${back}<h1>😎 Сленг</h1>${speedBar()}
+    render(`${back}<h1>😎 Сленг</h1>
+      <div class="action"><i>📝</i><div><b>Тест по сленгу</b><span>${C.state.games.slang ? "Рекорд " + C.state.games.slang + " из 10" : "10 вопросов"}</span></div><a class="btn primary" href="#live/test">Пройти</a></div>
+      ${speedBar()}
       ${SLANG.map((g, gi) => `<h2>${g.title}</h2><div class="slang">${g.items.map(([term, ru, ex, exRu, where], n) => `<div class="term">
         <em class="${WHERE[where][1]}">${WHERE[where][0]}</em><b>${esc(term)}</b><strong>${esc(ru)}</strong>
         <button data-say="${esc(ex)}">${esc(ex)} 🔊</button><span class="ru">${esc(exRu)}</span>
@@ -138,9 +141,39 @@ window.Live = (tools) => {
     });
   }
 
+  function test() {
+    const all = SLANG.flatMap(g => g.items), queue = shuffle(all).slice(0, 10);
+    let i = 0, right = 0;
+    const next = () => {
+      const q = queue[i];
+      if (!q) {
+        C.state.games.slang = Math.max(right, C.state.games.slang || 0);
+        C.save();
+        if (right >= 7) G.party();
+        G.daily("slangXp", right * 3, "тест по сленгу");
+        render(`${back}<div class="card flash"><div class="word">${right}/10</div><p>${right >= 7 ? "Отличный результат! 🎉" : "Загляни в словарик и попробуй ещё"}</p><div class="row center"><button class="primary" id="again">Ещё раз</button><a class="btn" href="#live/words">Словарик</a></div></div>`);
+        $("#again").onclick = test;
+        return;
+      }
+      const [term, meaning, example, exampleRu] = q;
+      const options = shuffle([meaning, ...shuffle([...new Set(all.map(x => x[1]).filter(m => m !== meaning))]).slice(0, 3)]);
+      render(`${back}<p class="muted">${i + 1} / 10</p><div class="prompt"><b>${esc(term)}</b><span class="muted">Что это значит?</span></div>
+        <div class="options">${options.map((o, k) => `<button data-k="${k}">${esc(o)}</button>`).join("")}</div><div id="fb"></div>`);
+      on("[data-k]", b => {
+        const ok = options[Number(b.dataset.k)] === meaning;
+        document.querySelectorAll("[data-k]").forEach(x => { x.disabled = true; if (options[Number(x.dataset.k)] === meaning) x.classList.add("right"); });
+        if (ok) { right++; G.hit(3); } else { b.classList.add("wrong"); G.miss(); }
+        $("#fb").innerHTML = `<div class="note center"><b>${esc(example)}</b><span class="ru">${esc(exampleRu)}</span></div><div class="row center"><button class="primary" id="go">Дальше →</button></div>`;
+        $("#go").onclick = () => { i++; next(); };
+      });
+    };
+    next();
+  }
+
   return function live(sub) {
     const c = CHATS.find(x => x.id === sub);
     if (c) return chat(c);
+    if (sub === "test") return test();
     if (sub === "ear") return ear();
     if (sub === "words") return words();
     menu();

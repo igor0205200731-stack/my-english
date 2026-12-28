@@ -4,7 +4,7 @@ window.Core = (() => {
   const INTERVALS = [0, 1, 3, 7, 14, 30, 60]; // дней до следующего повторения
   const NEW_PER_DAY = 10;
 
-  const blank = () => ({ level: null, cards: {}, own: [], grammar: {}, reading: {}, dialogs: {}, days: {}, lesson: {}, rate: 0.9, look: "day", goal: "Зарабатывать по всему миру без языкового барьера", photos: [], xp: 0, badges: [], sound: true, videos: [], notes: {}, videoLevel: "A1", games: {}, biz: { tasks: {}, quiz: {}, notes: {}, paid: {}, sale: "" }, course: { stars: {}, session: null }, resume: {}, liveRate: 1, chats: {}, tests: [], dictation: {}, can: {}, records: [] });
+  const blank = () => ({ level: null, cards: {}, own: [], grammar: {}, reading: {}, dialogs: {}, days: {}, lesson: {}, rate: 0.9, look: "day", goal: "Зарабатывать по всему миру без языкового барьера", photos: [], xp: 0, badges: [], sound: true, watched: {}, watchedPaid: {}, phone: { done: {}, log: {} }, videos: [], notes: {}, videoLevel: "A1", games: {}, biz: { tasks: {}, quiz: {}, notes: {}, paid: {}, sale: "" }, course: { stars: {}, session: null }, resume: {}, liveRate: 1, chats: {}, tests: [], dictation: {}, can: {}, records: [] });
   let state = blank();
   try { state = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); }
   catch (e) { console.warn("Не удалось прочитать прогресс", e); }
