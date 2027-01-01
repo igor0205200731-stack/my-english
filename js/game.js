@@ -124,6 +124,26 @@ window.Game = (() => {
   }
   function miss() { combo = 0; sound([220]); }
 
+  // Сердце разбивается на весь экран: видно, какая это ошибка из возможных.
+  function crack(used, total) {
+    document.getElementById("crack")?.remove();
+    const left = total - used;
+    const heart = "M50 88C20 68 5 50 5 31 5 17 16 7 29 7c9 0 17 5 21 13C54 12 62 7 71 7c13 0 24 10 24 24 0 19-15 37-45 57z";
+    const half = (side, points) => `<svg class="${side}" viewBox="0 0 100 95" aria-hidden="true"><clipPath id="crack-${side}"><polygon points="${points}"/></clipPath><path d="${heart}" clip-path="url(#crack-${side})"/></svg>`;
+    const box = document.createElement("div");
+    box.id = "crack";
+    box.setAttribute("role", "alert");
+    box.innerHTML = `<div class="crack-heart">
+        ${half("l", "0,0 50,0 50,22 40,40 57,54 44,70 50,95 0,95")}${half("r", "50,0 100,0 100,95 50,95 44,70 57,54 40,40 50,22")}
+        ${Array.from({ length: 10 }, (_, i) => `<i style="--a:${i * 36}deg"></i>`).join("")}</div>
+      <b>${used} из ${total}</b>
+      <span>${left > 1 ? "Ошибка! Соберись 💪" : left === 1 ? "Осталась одна попытка!" : "Уровень заново"}</span>`;
+    document.body.append(box);
+    const close = () => box.remove();
+    box.onclick = close;
+    setTimeout(close, left > 1 ? 1800 : 2600);
+  }
+
   // Награда, которую можно получить только раз в день.
   function daily(key, n, why) {
     if (C.today()[key]) return;
@@ -325,5 +345,5 @@ window.Game = (() => {
     fixTimer = setTimeout(() => box.remove(), 5000);
   }
 
-  return { fix, done, road, rank, award, hit, miss, daily, party, sound, refresh, dailyHtml, weekHtml, badgesHtml };
+  return { fix, done, road, rank, award, hit, miss, crack, daily, party, sound, refresh, dailyHtml, weekHtml, badgesHtml };
 })();

@@ -133,13 +133,13 @@ window.Course = (tools) => {
     play(level);
   }
 
-  // 3 ошибки можно, на четвёртой уровень начинается заново
-  const HEARTS = 4, REFILL = 30, LEVEL_GEMS = 5;
+  // на третьей ошибке уровень начинается заново
+  const HEARTS = 3, REFILL = 30, LEVEL_GEMS = 5;
   const heartsOf = s => s.hearts === undefined ? HEARTS : Math.min(HEARTS, s.hearts);
 
   // Жизни кончились: уровень не засчитан, начинать заново.
   function outOfHearts(level) {
-    render(`<div class="card flash"><img class="mascot" src="${window.Shop.src()}" alt=""><h2>Больше 3 ошибок: уровень заново 💔</h2>
+    render(`<div class="card flash"><img class="mascot" src="${window.Shop.src()}" alt=""><h2>${HEARTS} из ${HEARTS} ошибок: уровень заново 💔</h2>
       <p class="muted">Ничего страшного: ошибки записаны в «Мои ошибки». Разбери их и пройди уровень заново.</p>
       <div class="row center"><button class="primary" id="refill" ${C.state.gems >= REFILL ? "" : "disabled"}>❤️ Вернуть 3 жизни за ${REFILL} 💎</button></div>
       <p class="muted small">У тебя ${C.state.gems} 💎</p>
@@ -283,6 +283,7 @@ window.Course = (tools) => {
           s.hearts = Math.max(0, heartsOf(s) - 1);
           const hearts = $(".hearts");
           if (hearts) { hearts.textContent = "❤️ " + s.hearts; hearts.classList.add("lost"); }
+          G.crack(HEARTS - s.hearts, HEARTS);
         }
         if (s.phase === "main") { s.missed.push(t); s.i++; }
         else { s.tasks.splice(s.i, 1); s.tasks.push(t); }
