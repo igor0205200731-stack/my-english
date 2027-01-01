@@ -426,6 +426,13 @@ button.ghost { background: transparent; box-shadow: none; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
 .chips span { padding: 4px 12px; border-radius: 12px; background: var(--card-2); font-weight: 700; }
 .chips i { display: block; font-style: normal; font-size: 11px; font-weight: 400; color: var(--muted); }
+.chips span.on { color: #0c2344; background: linear-gradient(120deg, #ffe166, #ffab2b); }
+.chips span.on i { color: #0c2344; }
+.filled { margin: 10px 0 4px; font: 700 26px/1.5 var(--display); overflow-wrap: anywhere; }
+.filled mark { padding: 0 8px; border-radius: 8px; color: #fff; background: #0d7c4a; }
+.filled button { vertical-align: middle; font-size: 18px; }
+.why-title { display: block; font: 700 18px var(--display); }
+.how p { margin: 6px 0 0; font-size: 19px; line-height: 1.5; }
 .stars i { font-style: normal; font-size: 60px; color: var(--line); }
 .stars i.lit { color: #ffab2b; display: inline-block; animation: pop .6s; }
 

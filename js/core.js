@@ -343,16 +343,42 @@ window.Core = (() => {
   }
 
   const canSpeak = "speechSynthesis" in window;
+  // current держит ссылку на фразу: иначе браузер может удалить её на полуслове.
+  let current = null, later = 0, cutAt = 0;
+  function hush() {
+    if (!canSpeak) return;
+    current = null;
+    clearTimeout(later);
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); cutAt = Date.now(); }
+  }
   function speak(text, rate) {
     if (!canSpeak) { alert("Этот браузер не умеет озвучивать текст. Открой платформу в Chrome или Edge."); return; }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US";
-    const voices = speechSynthesis.getVoices();
-    const voice = voices.find(v => v.lang === "en-US") || voices.find(v => v.lang.startsWith("en"));
-    if (voice) u.voice = voice;
-    u.rate = rate || state.rate;
-    speechSynthesis.speak(u);
+    hush();
+    const english = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+    const us = v => /US$/i.test(v.lang);
+    // голос, установленный на устройстве, не зависит от интернета
+    const voice = english.find(v => v.localService && us(v)) || english.find(v => v.localService) || english.find(us) || english[0];
+    const say = retry => {
+      const u = current = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      if (retry && voice) u.voice = voice;
+      u.rate = rate || state.rate;
+      let heard = false;
+      // фраза не зазвучала: пробуем ещё раз голосом по умолчанию
+      const again = () => {
+        if (!retry || heard || current !== u) return;
+        speechSynthesis.cancel();
+        later = setTimeout(say, 150, false);
+      };
+      u.onstart = u.onend = () => { heard = true; };
+      u.onerror = e => { if (!["interrupted", "canceled", "not-allowed"].includes(e.error)) again(); };
+      speechSynthesis.resume(); // после простоя браузер иногда остаётся «на паузе»
+      speechSynthesis.speak(u);
+      setTimeout(again, 2500);
+    };
+    // сразу после отмены Chrome может молча потерять новую фразу, поэтому ждём
+    if (Date.now() - cutAt < 250) later = setTimeout(say, 150, true);
+    else say(true);
   }
   if (canSpeak) speechSynthesis.getVoices();
 
@@ -382,6 +408,20 @@ window.Core = (() => {
   function replace(data) { state = Object.assign(blank(), data); save(); }
   function reset() { replace({}); }
 
-  return { get state() { return state; }, note, learn, save, day, untilMidnight, today, track, streak, didStudy, useFreezes, allWords, dueWords, freshWords, newLeft,
-           active, check, highlight, fixHtml, report, realWords, grade, normalize, hasPhrase, compare, explain, letters, speak, listen, replace, reset };
+  // Предложение с подставленным ответом: сразу видно, что и куда встаёт.
+  function filled(question, answer) {
+    if (!question.includes("___")) return "";
+    const safe = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const parts = answer.split(" / ");
+    const text = question.replace(/___\s*\([a-z]+\)/gi, "___").replace(/\s*\([а-яё]+\)/gi, "");
+    return text.split("___").reduce((out, segment, i) => {
+      const word = parts[i - 1] || parts[parts.length - 1];
+      if (!i) return safe(segment);
+      if (word === "—") return out.replace(/ $/, "") + safe(segment);
+      return (word.startsWith("'") ? out.replace(/ $/, "") : out) + `<mark>${safe(word)}</mark>` + safe(segment);
+    }, "");
+  }
+
+  return { get state() { return state; }, filled, note, learn, save, day, untilMidnight, today, track, streak, didStudy, useFreezes, allWords, dueWords, freshWords, newLeft,
+           active, check, highlight, fixHtml, report, realWords, grade, normalize, hasPhrase, compare, explain, letters, speak, hush, listen, replace, reset };
 })();

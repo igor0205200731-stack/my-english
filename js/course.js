@@ -133,16 +133,17 @@ window.Course = (tools) => {
     play(level);
   }
 
-  const HEARTS = 5, REFILL = 30, LEVEL_GEMS = 5;
-  const heartsOf = s => s.hearts === undefined ? HEARTS : s.hearts;
+  // 3 ошибки можно, на четвёртой уровень начинается заново
+  const HEARTS = 4, REFILL = 30, LEVEL_GEMS = 5;
+  const heartsOf = s => s.hearts === undefined ? HEARTS : Math.min(HEARTS, s.hearts);
 
   // Жизни кончились: уровень не засчитан, начинать заново.
   function outOfHearts(level) {
-    render(`<div class="card flash"><img class="mascot" src="${window.Shop.src()}" alt=""><h2>Жизни кончились 💔</h2>
+    render(`<div class="card flash"><img class="mascot" src="${window.Shop.src()}" alt=""><h2>Больше 3 ошибок: уровень заново 💔</h2>
       <p class="muted">Ничего страшного: ошибки записаны в «Мои ошибки». Разбери их и пройди уровень заново.</p>
       <div class="row center"><button class="primary" id="refill" ${C.state.gems >= REFILL ? "" : "disabled"}>❤️ Вернуть 3 жизни за ${REFILL} 💎</button></div>
       <p class="muted small">У тебя ${C.state.gems} 💎</p>
-      <div class="row center"><button id="again">↻ Заново, ${HEARTS} жизней</button><a class="btn" href="#course/errors">🛠️ Разобрать ошибки</a><a class="btn" href="#course">Карта</a></div></div>`);
+      <div class="row center"><button id="again">↻ Пройти уровень заново</button><a class="btn" href="#course/errors">🛠️ Разобрать ошибки</a><a class="btn" href="#course">Карта</a></div></div>`);
     $("#again").onclick = () => { state().session = null; C.save(); start(level); };
     $("#refill").onclick = () => {
       if (C.state.gems < REFILL) return;
@@ -342,7 +343,8 @@ window.Course = (tools) => {
 
   // Где именно ошибка: твой вариант рядом с правильным и причина по-русски.
   function mistake(item, f, answer, your) {
-    if (!your) return "";
+    // в выборе из вариантов верный и неверный уже видны по цвету
+    if (!your || f === "g-choice") return "";
     const right = item.kind === "gram" ? answer : item.en;
     let notes = [], marked = esc(right);
     if (f === "pick-ru" || f === "hear" || f === "pick-en") {
@@ -351,8 +353,12 @@ window.Course = (tools) => {
       if (wrong) notes = [`«${your}» — это «${wrong[back]}», а нужно было «${item[back]}».`];
       marked = esc(answer);
     } else if (item.kind === "word" || (item.kind === "gram" && !right.includes(" "))) {
-      marked = C.letters(right, your).map(x => x.ok ? esc(x.letter) : `<mark>${esc(x.letter)}</mark>`).join("");
-      if (f !== "g-choice") notes = [C.explain(right, your)[0] || "Проверь буквы."];
+      // буквы подсвечиваем только при опечатке: если слово совсем другое, это лишь путает
+      const letters = C.letters(right, your);
+      if (letters.filter(x => x.ok).length * 2 > letters.length) {
+        marked = letters.map(x => x.ok ? esc(x.letter) : `<mark>${esc(x.letter)}</mark>`).join("").replace(/<\/mark><mark>/g, "");
+        notes = [C.explain(right, your)[0] || "Проверь буквы."];
+      }
     } else {
       marked = C.compare(right, your).marks.map(x => x.ok ? esc(x.word) : `<mark>${esc(x.word)}</mark>`).join(" ");
       notes = C.explain(right, your);
@@ -362,13 +368,24 @@ window.Course = (tools) => {
   }
 
   // Разбор: что правильно, что это значит и как это решается.
+  // Разбор грамматики: готовое предложение, перевод, «почему» и нужная часть правила.
+  function gramFeedback(item, f, ok, gaveUp, answer, your) {
+    const e = item.e, lesson = item.lesson, rule = lesson.ruleFor[lesson.ex.indexOf(e)];
+    const full = C.filled(e[0], answer);
+    const spoken = full ? new DOMParser().parseFromString(full, "text/html").body.textContent : answer;
+    return `<div class="verdict ${ok ? "good" : "bad"}"><strong>${ok ? "Верно! 🎉" : gaveUp ? "Смотри, как надо 👇" : "Почти! Вот так 👇"}</strong>
+      <div class="filled">${full || `<mark>${esc(answer)}</mark>`} <button data-say="${esc(spoken)}">🔊</button></div>
+      ${RU[e[0]] ? `<span class="ru">${esc(RU[e[0]])}</span>` : ""}
+      ${ok ? "" : mistake(item, f, answer, your)}
+      ${ok ? "" : `<div class="how"><b class="why-title">💡 Почему так</b><p>${esc(e[Array.isArray(e[1]) ? 3 : 2])}</p>
+        <div class="chips">${lesson.rules.map((r, i) => `<span class="${i === rule ? "on" : ""}"><i>${esc(r[0])}</i> ${esc(r[1])}</span>`).join("")}</div></div>`}
+      <button class="primary" id="next">Дальше →</button></div>`;
+  }
+
   function feedback(item, f, ok, gaveUp, answer, your) {
+    if (item.kind === "gram") return gramFeedback(item, f, ok, gaveUp, answer, your);
     let main = answer, translation = "", how = "";
-    if (item.kind === "gram") {
-      const e = item.e;
-      translation = RU[e[0]] || "";
-      how = `${esc(e[Array.isArray(e[1]) ? 3 : 2])}<div class="chips">${item.lesson.rules.map(r => `<span><i>${esc(r[0])}</i> ${esc(r[1])}</span>`).join("")}</div>`;
-    } else if (item.kind === "word") {
+    if (item.kind === "word") {
       main = `${item.en} = ${item.ru}`;
       how = item.ex ? `Пример: <button data-say="${esc(item.ex)}">${esc(item.ex)} 🔊</button><span class="ru">${esc(item.exRu || "")}</span>` : "";
     } else {
@@ -379,8 +396,7 @@ window.Course = (tools) => {
         : "Порядок: кто → что делает → остальное.";
     }
     return `<div class="verdict ${ok ? "good" : "bad"}"><strong>${ok ? "Верно! 🎉" : gaveUp ? "Смотри, как надо 👇" : "Почти! Вот так 👇"}</strong>
-      ${ok && item.kind !== "gram" ? `<div class="answer">${esc(main)}</div>` : ""}
-      ${ok ? "" : `<div class="answer">${esc(main)} <button data-say="${esc(item.kind === "gram" ? answer : item.en)}">🔊</button></div>`}
+      ${ok ? `<div class="answer">${esc(main)}</div>` : `<div class="answer">${esc(main)} <button data-say="${esc(item.en)}">🔊</button></div>`}
       ${translation ? `<span class="ru">${esc(translation)}</span>` : ""}
       ${ok ? "" : mistake(item, f, answer, your)}
       ${ok || !how ? "" : `<div class="how">${how}</div>`}

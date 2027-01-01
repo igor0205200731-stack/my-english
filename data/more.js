@@ -13,131 +13,164 @@ lesson("plural", "A1", "👥", "Множественное число", [
   ["после -s, -ch, -x", "+ es", "boxes and watches", "коробки и часы"],
   ["y после согласной", "-ies", "one city, two cities", "один город, два города"],
   ["особые", "man → men", "children, people, women", "дети, люди, женщины"]], [
-  ["I have two ___.", ["cat", "cats", "cates"], 1, "Обычное слово + s.", "У меня две кошки."],
-  ["There are three ___ here.", ["boxs", "boxes", "box"], 1, "После x добавляем es.", "Здесь три коробки."],
-  ["Many ___ live in big cities.", ["peoples", "people", "person"], 1, "people уже множественное.", "Многие люди живут в больших городах."],
-  ["She has two ___ (child).", "children", "Особая форма.", "У неё двое детей."],
-  ["I visited five ___ (city).", "cities", "y меняется на ies.", "Я побывал(а) в пяти городах."]]);
+  ["I have two ___.", ["cat", "cats", "cates"], 1, "Two значит «два», котов много. Обычное слово во множественном числе получает -s: cats.", "У меня две кошки."],
+  ["There are three ___ here.", ["boxs", "boxes", "box"], 1, "Box кончается на x. После x добавляем -es: boxes.", "Здесь три коробки."],
+  ["Many ___ live in big cities.", ["peoples", "people", "person"], 1, "Person значит «человек», а people уже значит «люди». Букву -s не добавляем.", "Многие люди живут в больших городах."],
+  ["She has two ___ (child).", "children", "Child («ребёнок») меняется по-особому: children («дети»).", "У неё двое детей."],
+  ["I visited five ___ (city).", "cities", "City кончается на согласную + y. Тогда y меняется на ies: cities.", "Я побывал(а) в пяти городах."]]);
 
 lesson("pronouns", "A1", "🙋‍♂️", "Местоимения: me, him, my", [
   ["кто делает", "I · he · she · they", "She likes music.", "Она любит музыку."],
   ["кого, кому", "me · him · her · them", "Call me tomorrow.", "Позвони мне завтра."],
   ["чей", "my · his · her · their", "This is their house.", "Это их дом."],
   ["чей без слова", "mine · yours", "This pen is mine.", "Эта ручка моя."]], [
-  ["Can you help ___?", ["I", "me", "my"], 1, "После глагола — me.", "Можешь мне помочь?"],
-  ["___ name is Anna.", ["She", "Her", "Hers"], 1, "Чьё имя → her.", "Её зовут Анна."],
-  ["I know ___ very well.", ["he", "his", "him"], 2, "Кого знаю → him.", "Я его очень хорошо знаю."],
-  ["Is this book ___?", ["your", "yours", "you"], 1, "Без слова после — yours.", "Эта книга твоя?"],
-  ["They love ___ dog.", "their", "Чья собака → their.", "Они любят свою собаку."]]);
+  ["Can you help ___?", ["I", "me", "my"], 1, "«Помочь КОМУ? мне». После глагола не I, а me.", "Можешь мне помочь?"],
+  ["___ name is Anna.", ["She", "Her", "Hers"], 1, "«ЧЬЁ имя? её». Перед предметом: her.", "Её зовут Анна."],
+  ["I know ___ very well.", ["he", "his", "him"], 2, "«Знаю КОГО? его»: him.", "Я его очень хорошо знаю."],
+  ["Is this book ___?", ["your", "yours", "you"], 1, "«Эта книга твоя?» После слова «твоя» ничего нет, поэтому yours. Было бы your book.", "Эта книга твоя?"],
+  ["They love ___ dog.", "their", "They значит «они». «Чья собака? их»: their.", "Они любят свою собаку."]]);
 
 lesson("prep", "A1", "📦", "Предлоги: in, on, at", [
   ["внутри", "in", "The keys are in the bag.", "Ключи в сумке."],
   ["на поверхности", "on", "The cup is on the table.", "Чашка на столе."],
   ["точка, время", "at", "Meet me at seven.", "Встретимся в семь."],
   ["дни и месяцы", "on Monday · in May", "I was born in May.", "Я родился (родилась) в мае."]], [
-  ["The cat is ___ the box.", ["in", "at", "of"], 0, "Внутри → in.", "Кот в коробке."],
-  ["The picture is ___ the wall.", ["in", "on", "at"], 1, "На поверхности → on.", "Картина на стене."],
-  ["The lesson starts ___ nine.", ["on", "in", "at"], 2, "Точное время → at.", "Урок начинается в девять."],
-  ["We meet ___ Friday.", ["on", "in", "at"], 0, "День недели → on.", "Мы встречаемся в пятницу."],
-  ["I live ___ London.", "in", "Город → in.", "Я живу в Лондоне."]]);
+  ["The cat is ___ the box.", ["in", "at", "of"], 0, "Кот ВНУТРИ коробки: in.", "Кот в коробке."],
+  ["The picture is ___ the wall.", ["in", "on", "at"], 1, "Картина НА стене, на поверхности: on.", "Картина на стене."],
+  ["The lesson starts ___ nine.", ["on", "in", "at"], 2, "Точное время на часах: at (at nine, «в девять»).", "Урок начинается в девять."],
+  ["We meet ___ Friday.", ["on", "in", "at"], 0, "С днями недели всегда on: on Friday.", "Мы встречаемся в пятницу."],
+  ["I live ___ London.", "in", "С городами и странами in: in London.", "Я живу в Лондоне."]]);
 
 lesson("quant", "A2", "⚖️", "some, any, much, many", [
   ["утверждение", "some", "I have some money.", "У меня есть немного денег."],
   ["вопрос и нет", "any", "Do you have any questions?", "Есть вопросы?"],
   ["считается", "many · a few", "How many apples?", "Сколько яблок?"],
   ["не считается", "much · a little", "How much water?", "Сколько воды?"]], [
-  ["There isn't ___ milk.", ["some", "any", "many"], 1, "В отрицании — any.", "Молока совсем нет."],
-  ["How ___ friends do you have?", ["much", "many", "any"], 1, "Друзей можно посчитать.", "Сколько у тебя друзей?"],
-  ["I need ___ help.", ["some", "many", "a"], 0, "В утверждении — some.", "Мне нужна помощь."],
-  ["We don't have ___ time.", ["many", "much", "few"], 1, "Время не считают штуками.", "У нас мало времени."],
-  ["I speak a ___ English.", "little", "Неисчисляемое → a little.", "Я немного говорю по-английски."]]);
+  ["There isn't ___ milk.", ["some", "any", "many"], 1, "Isn't это отрицание («нет»). В отрицаниях берём any.", "Молока совсем нет."],
+  ["How ___ friends do you have?", ["much", "many", "any"], 1, "Друзей можно посчитать (один, два…). Тогда How many.", "Сколько у тебя друзей?"],
+  ["I need ___ help.", ["some", "many", "a"], 0, "Обычное утверждение «мне нужна помощь»: some.", "Мне нужна помощь."],
+  ["We don't have ___ time.", ["many", "much", "few"], 1, "Время не считают штуками. Тогда much («много»).", "У нас мало времени."],
+  ["I speak a ___ English.", "little", "English нельзя посчитать штуками. «Немного» для такого: a little.", "Я немного говорю по-английски."]]);
 
 lesson("freq", "A2", "📅", "Как часто: always, never", [
   ["порядок", "кто → always → действие", "I always drink water.", "Я всегда пью воду."],
   ["после to be", "am + often", "She is often late.", "Она часто опаздывает."],
   ["никогда", "never без not", "He never smokes.", "Он никогда не курит."],
   ["вопрос", "How often …?", "How often do you train?", "Как часто ты тренируешься?"]], [
-  ["I ___ late. (никогда)", ["never am", "am never", "not never"], 1, "После to be.", "Я никогда не опаздываю."],
-  ["She ___ coffee in the morning.", ["drinks usually", "usually drinks", "drink usually"], 1, "Перед обычным глаголом.", "Обычно утром она пьёт кофе."],
-  ["___ do you study?", ["How often", "How many", "How much"], 0, "Как часто → How often.", "Как часто ты занимаешься?"],
-  ["We ___ go there. (иногда)", "sometimes", "Иногда = sometimes.", "Мы иногда туда ходим."]]);
+  ["I ___ late. (никогда)", ["never am", "am never", "not never"], 1, "После am, is, are слово «никогда» (never) ставим ПОСЛЕ: I am never late.", "Я никогда не опаздываю."],
+  ["She ___ coffee in the morning.", ["drinks usually", "usually drinks", "drink usually"], 1, "С обычным глаголом слово «обычно» ставим ПЕРЕД ним: usually drinks.", "Обычно утром она пьёт кофе."],
+  ["___ do you study?", ["How often", "How many", "How much"], 0, "«Как часто?» это How often. How many это «сколько штук».", "Как часто ты занимаешься?"],
+  ["We ___ go there. (иногда)", "sometimes", "«Иногда» это sometimes. Ставим перед действием: we sometimes go.", "Мы иногда туда ходим."]]);
 
 lesson("imper", "A2", "👉", "Просьбы и команды", [
   ["сделай", "глагол без you", "Open your book.", "Открой книгу."],
   ["не делай", "Don't + глагол", "Don't be shy.", "Не стесняйся."],
   ["вместе", "Let's + глагол", "Let's start.", "Давайте начнём."],
   ["вежливо", "Could you …, please?", "Could you wait, please?", "Подождите, пожалуйста."]], [
-  ["___ worry!", ["Not", "Don't", "No"], 1, "Отрицание — Don't.", "Не волнуйся!"],
-  ["___ go for a walk.", ["Let's", "Let", "We let"], 0, "Предложение вместе.", "Давай прогуляемся."],
-  ["___ the door, please.", ["Closing", "Close", "To close"], 1, "Команда — начальная форма.", "Закрой дверь, пожалуйста."],
-  ["___ careful!", "Be", "С прилагательным нужен be.", "Осторожно!"]]);
+  ["___ worry!", ["Not", "Don't", "No"], 1, "«Не делай чего-то»: Don't + глагол. Don't worry («не волнуйся»).", "Не волнуйся!"],
+  ["___ go for a walk.", ["Let's", "Let", "We let"], 0, "Предлагаем сделать вместе («давай»): Let's + глагол.", "Давай прогуляемся."],
+  ["___ the door, please.", ["Closing", "Close", "To close"], 1, "Просьба или команда начинается с обычного глагола, без «ты»: Close the door.", "Закрой дверь, пожалуйста."],
+  ["___ careful!", "Be", "Careful значит «осторожный», это не действие. Поэтому впереди нужен be: Be careful!", "Осторожно!"]]);
 
 lesson("pastcont", "B1", "🎞️", "Past Continuous", [
   ["в процессе тогда", "was / were + -ing", "I was sleeping at ten.", "В десять я спал(а)."],
   ["прервали", "was -ing when + Past", "I was cooking when you called.", "Я готовил(а), когда ты позвонил(а)."],
   ["два сразу", "while", "She read while he drove.", "Она читала, пока он вёл машину."]], [
-  ["I ___ TV when the lights went out.", ["watched", "was watching", "am watching"], 1, "Процесс прервали.", "Я смотрел(а) телевизор, когда погас свет."],
-  ["They ___ playing at five.", ["was", "were", "are"], 1, "they → were.", "В пять они играли."],
-  ["When she arrived, we ___ dinner.", ["were having", "had had been", "have"], 0, "Ужин уже шёл.", "Когда она пришла, мы ужинали."],
-  ["It ___ (rain) when I left.", "was raining", "was + -ing.", "Когда я уходил(а), шёл дождь."]]);
+  ["I ___ TV when the lights went out.", ["watched", "was watching", "am watching"], 1, "Смотрел-смотрел, и тут погас свет. Долгое действие, которое прервали: was watching.", "Я смотрел(а) телевизор, когда погас свет."],
+  ["They ___ playing at five.", ["was", "were", "are"], 1, "They значит «они». В прошлом с «они» берём were.", "В пять они играли."],
+  ["When she arrived, we ___ dinner.", ["were having", "had had been", "have"], 0, "Когда она пришла, ужин уже шёл: were having.", "Когда она пришла, мы ужинали."],
+  ["It ___ (rain) when I left.", "was raining", "Дождь шёл в тот момент, когда я уходил: was + глагол с -ing.", "Когда я уходил(а), шёл дождь."]]);
 
 lesson("usedto", "B1", "🕰️", "used to: раньше было", [
   ["раньше, теперь нет", "used to + глагол", "I used to play football.", "Раньше я играл(а) в футбол."],
   ["нет", "didn't use to", "I didn't use to like fish.", "Раньше я не любил(а) рыбу."],
   ["привык", "be used to + -ing", "I'm used to waking up early.", "Я привык(ла) вставать рано."]], [
-  ["He ___ smoke, but he stopped.", ["use to", "used to", "is used to"], 1, "Прошлая привычка.", "Он раньше курил, но бросил."],
-  ["Did you ___ live here?", ["used to", "use to", "using to"], 1, "После did — use to.", "Ты раньше здесь жил(а)?"],
-  ["I'm used to ___ at night.", ["work", "working", "worked"], 1, "be used to + -ing.", "Я привык(ла) работать ночью."],
-  ["She used ___ be shy.", "to", "used to.", "Раньше она была застенчивой."]]);
+  ["He ___ smoke, but he stopped.", ["use to", "used to", "is used to"], 1, "Раньше курил, а теперь нет: used to smoke.", "Он раньше курил, но бросил."],
+  ["Did you ___ live here?", ["used to", "use to", "using to"], 1, "Прошлое уже показано словом Did, поэтому use to без d.", "Ты раньше здесь жил(а)?"],
+  ["I'm used to ___ at night.", ["work", "working", "worked"], 1, "I'm used to значит «я привык». После этого глагол с -ing: working.", "Я привык(ла) работать ночью."],
+  ["She used ___ be shy.", "to", "«Раньше была, а теперь нет»: used to. Не хватало только to.", "Раньше она была застенчивой."]]);
 
 lesson("relative", "B1", "🔗", "who, which, that", [
   ["про людей", "who", "The man who called is my boss.", "Мужчина, который звонил, — мой начальник."],
   ["про вещи", "which / that", "The phone that I bought is great.", "Телефон, который я купил(а), отличный."],
   ["про место", "where", "This is the city where I grew up.", "Это город, где я вырос(ла)."],
   ["чей", "whose", "A friend whose dad is a pilot.", "Друг, чей отец — пилот."]], [
-  ["I know a girl ___ speaks Chinese.", ["which", "who", "where"], 1, "Человек → who.", "Я знаю девушку, которая говорит по-китайски."],
-  ["This is the app ___ I use.", ["who", "that", "where"], 1, "Вещь → that.", "Это приложение, которым я пользуюсь."],
-  ["That's the café ___ we met.", ["which", "who", "where"], 2, "Место → where.", "Это кафе, где мы познакомились."],
-  ["A man ___ car is red.", "whose", "Чья машина → whose.", "Мужчина, у которого красная машина."]]);
+  ["I know a girl ___ speaks Chinese.", ["which", "who", "where"], 1, "Girl это человек. «Девушка, КОТОРАЯ»: про людей who.", "Я знаю девушку, которая говорит по-китайски."],
+  ["This is the app ___ I use.", ["who", "that", "where"], 1, "App это вещь. «Приложение, КОТОРЫМ»: про вещи that.", "Это приложение, которым я пользуюсь."],
+  ["That's the café ___ we met.", ["which", "who", "where"], 2, "Café это место. «Кафе, ГДЕ»: where.", "Это кафе, где мы познакомились."],
+  ["A man ___ car is red.", "whose", "«Мужчина, ЧЬЯ машина красная»: whose.", "Мужчина, у которого красная машина."]]);
 
 lesson("ppc", "B1", "⏱️", "Уже давно делаю", [
   ["формула", "have / has been + -ing", "I have been studying for an hour.", "Я занимаюсь уже час."],
   ["сколько", "for", "for two weeks", "уже две недели"],
   ["с какого момента", "since", "since morning", "с самого утра"],
   ["вопрос", "How long have you …?", "How long have you been waiting?", "Сколько ты уже ждёшь?"]], [
-  ["I ___ waiting since two.", ["am", "have been", "was been"], 1, "Началось раньше и идёт.", "Я жду с двух часов."],
-  ["She has been working here ___ May.", ["for", "since", "from"], 1, "Момент начала → since.", "Она работает здесь с мая."],
-  ["How long ___ you been learning English?", ["do", "are", "have"], 2, "have been + -ing.", "Сколько ты уже учишь английский?"],
-  ["It has been ___ (snow) all day.", "snowing", "been + -ing.", "Весь день идёт снег."]]);
+  ["I ___ waiting since two.", ["am", "have been", "was been"], 1, "Начал ждать с двух и до сих пор жду: have been + глагол с -ing.", "Я жду с двух часов."],
+  ["She has been working here ___ May.", ["for", "since", "from"], 1, "May («май») это момент, С которого начали: since.", "Она работает здесь с мая."],
+  ["How long ___ you been learning English?", ["do", "are", "have"], 2, "«Как долго ты уже…?»: How long have you been…?", "Сколько ты уже учишь английский?"],
+  ["It has been ___ (snow) all day.", "snowing", "Снег начался раньше и всё ещё идёт: has been + глагол с -ing: snowing.", "Весь день идёт снег."]]);
 
 lesson("deduce", "B2", "🕵️", "Догадки: must, might, can't", [
   ["почти уверен", "must be", "You must be tired.", "Ты, наверное, устал(а)."],
   ["возможно", "might / may be", "He might be at work.", "Он, может, на работе."],
   ["не может быть", "can't be", "That can't be true.", "Не может быть, чтобы это было правдой."],
-  ["о прошлом", "must have + V3", "She must have left.", "Она, должно быть, ушла."]], [
-  ["The lights are off. They ___ be asleep.", ["must", "can't", "should not"], 0, "Есть признаки → must.", "Свет выключен. Наверное, они спят."],
-  ["He just ate. He ___ be hungry.", ["must", "can't", "might to"], 1, "Невозможно → can't.", "Он только поел. Не может быть, что он голоден."],
-  ["I'm not sure. It ___ rain.", ["must", "might", "can't"], 1, "Возможно → might.", "Не уверен(а). Может пойти дождь."],
-  ["You must have ___ (forget).", "forgotten", "must have + 3-я форма.", "Ты, должно быть, забыл(а)."]]);
+  ["о прошлом", "must have + 3-я форма", "She must have left.", "Она, должно быть, ушла."]], [
+  ["The lights are off. They ___ be asleep.", ["must", "can't", "should not"], 0, "Свет выключен, это подсказка. «Наверняка спят»: must be.", "Свет выключен. Наверное, они спят."],
+  ["He just ate. He ___ be hungry.", ["must", "can't", "might to"], 1, "Он только что поел, значит голодным быть НЕ может: can't.", "Он только поел. Не может быть, что он голоден."],
+  ["I'm not sure. It ___ rain.", ["must", "might", "can't"], 1, "I'm not sure значит «я не уверен». «Может быть»: might.", "Не уверен(а). Может пойти дождь."],
+  ["You must have ___ (forget).", "forgotten", "Догадка о прошлом: must have + третья форма: forget → forgot → forgotten.", "Ты, должно быть, забыл(а)."]]);
 
 lesson("inversion", "C1", "🔀", "Инверсия для силы", [
   ["никогда ещё", "Never have I …", "Never have I seen such snow.", "Никогда я не видел(а) такого снега."],
   ["как только", "No sooner … than", "No sooner had I sat than he called.", "Едва я сел(а), как он позвонил."],
   ["не только", "Not only … but also", "Not only is it cheap, but it is also good.", "Это не только дёшево, но и хорошо."],
   ["редко", "Rarely do …", "Rarely do people read the rules.", "Люди редко читают правила."]], [
-  ["Never ___ such a view.", ["I have seen", "have I seen", "I saw have"], 1, "После Never порядок вопроса.", "Никогда я не видел(а) такого вида."],
-  ["Not only ___ late, he was rude too.", ["he was", "was he", "he is"], 1, "Инверсия после Not only.", "Он не только опоздал, но и грубил."],
-  ["Rarely ___ she complain.", ["does", "is", "has"], 0, "Present Simple → does.", "Она редко жалуется."],
-  ["No sooner had we left ___ it started to rain.", "than", "No sooner … than.", "Едва мы вышли, как пошёл дождь."]]);
+  ["Never ___ such a view.", ["I have seen", "have I seen", "I saw have"], 1, "Если фраза начинается с Never, дальше порядок как в вопросе: have I seen.", "Никогда я не видел(а) такого вида."],
+  ["Not only ___ late, he was rude too.", ["he was", "was he", "he is"], 1, "После Not only в начале порядок как в вопросе: was he.", "Он не только опоздал, но и грубил."],
+  ["Rarely ___ she complain.", ["does", "is", "has"], 0, "После Rarely порядок как в вопросе. Обычное действие с she: does she complain.", "Она редко жалуется."],
+  ["No sooner had we left ___ it started to rain.", "than", "Это готовая пара: No sooner … than («едва…, как…»).", "Едва мы вышли, как пошёл дождь."]]);
 
 lesson("cleft", "C1", "🔦", "Выделяем главное", [
   ["именно это", "What I need is …", "What I need is practice.", "Что мне нужно, так это практика."],
   ["именно он", "It was … who", "It was my teacher who helped me.", "Помог мне именно учитель."],
   ["всё, что", "All I want is …", "All I want is a chance.", "Всё, что мне нужно, — это шанс."]], [
-  ["___ I love is teaching.", ["That", "What", "Which"], 1, "То, что → What.", "Что я люблю, так это преподавать."],
-  ["It was John ___ called you.", ["who", "which", "what"], 0, "Человек → who.", "Это Джон тебе звонил."],
-  ["All you ___ to do is start.", ["have", "are", "must"], 0, "All you have to do.", "Всё, что нужно, — начать."],
-  ["What we need ___ more time.", "is", "What we need is …", "Нам нужно именно больше времени."]]);
+  ["___ I love is teaching.", ["That", "What", "Which"], 1, "«То, ЧТО я люблю»: What I love.", "Что я люблю, так это преподавать."],
+  ["It was John ___ called you.", ["who", "which", "what"], 0, "John это человек. «Это Джон звонил»: who.", "Это Джон тебе звонил."],
+  ["All you ___ to do is start.", ["have", "are", "must"], 0, "All you have to do значит «всё, что тебе нужно сделать». Это готовое выражение.", "Всё, что нужно, — начать."],
+  ["What we need ___ more time.", "is", "Начало What we need это «то, что нам нужно», оно как одно целое, поэтому is.", "Нам нужно именно больше времени."]]);
+
+// номер правила урока, которое объясняет каждое упражнение
+const RULE_FOR = {
+  be: [0, 2, 1, 2, 1],
+  articles: [1, 0, 2, 3, 2],
+  ps: [1, 3, 2, 1, 2],
+  there: [0, 1, 2, 0],
+  pc: [0, 2, 2, 0, 0],
+  past: [1, 3, 1, 2, 0],
+  future: [0, 1, 0, 1],
+  compare: [0, 2, 0, 3],
+  modals: [3, 3, 0, 2, 0],
+  pp: [1, 3, 2, 0, 2],
+  cond1: [1, 2, 1, 2],
+  gerund: [0, 2, 1, 0],
+  passive: [1, 0, 2, 3],
+  reported: [0, 2, 3, 1],
+  cond3: [0, 1, 0, 2],
+  plural: [0, 1, 3, 3, 2],
+  pronouns: [1, 2, 1, 3, 2],
+  prep: [0, 1, 2, 3, 0],
+  quant: [1, 2, 0, 3, 3],
+  freq: [1, 0, 3, 0],
+  imper: [1, 2, 0, 0],
+  pastcont: [1, 0, 1, 0],
+  usedto: [0, 1, 2, 0],
+  relative: [0, 1, 2, 3],
+  ppc: [0, 2, 3, 0],
+  deduce: [0, 2, 1, 3],
+  inversion: [0, 2, 3, 1],
+  cleft: [0, 1, 2, 0]
+};
+for (const g of GRAMMAR) g.ruleFor = RULE_FOR[g.id] || [];
 
 const order = ["A1", "A2", "B1", "B2", "C1"];
 GRAMMAR.sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));

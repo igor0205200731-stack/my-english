@@ -461,7 +461,8 @@
       const done = ok => {
         answered++; if (ok) { correct++; G.hit(5); } else G.miss();
         const right = isChoice ? "" : ` Ответ: <b>${esc(e[1].split("|")[0])}</b>.`;
-        $(".fb", div).innerHTML = `<div class="note ${ok ? "right-box" : "wrong-box"}">${ok ? "Верно!" : "Не совсем." + right} ${esc(e[isChoice ? 3 : 2])}${tr(e[0])}</div>`;
+        const full = C.filled(e[0], isChoice ? e[1][e[2]] : e[1].split("|")[0]);
+        $(".fb", div).innerHTML = `<div class="note ${ok ? "right-box" : "wrong-box"}">${ok ? "Верно!" : "Не совсем." + right}${full ? `<div class="filled">${full}</div>` : " "}${tr(e[0])}<p>💡 ${esc(e[isChoice ? 3 : 2])}</p></div>`;
         finish();
       };
       if (isChoice) return choices($(".options", div), e[1], e[2], done);
@@ -631,7 +632,7 @@
       <div id="word"></div><h2>Вопросы</h2><div id="q"></div>`);
     $("#all").onclick = () => C.speak(r.text);
     $("#translate").onclick = () => { $("#ru-text").hidden = !$("#ru-text").hidden; };
-    $("#stop").onclick = () => window.speechSynthesis && speechSynthesis.cancel();
+    $("#stop").onclick = () => C.hush();
     on("span.w", el => {
       const w = el.textContent.toLowerCase();
       C.speak(w);
@@ -844,7 +845,7 @@
   const pages = { report, pet: shop, shop, today, songs, phone, video, games, business, course, live, home, path, test, words, grammar, listening, speaking, reading, teach, settings };
   function route() {
     const [page, sub] = location.hash.slice(1).split("/");
-    if (window.speechSynthesis) speechSynthesis.cancel();
+    C.hush();
     document.body.dataset.page = pages[page] ? page : "home";
     document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + (page === "phone" ? "games" : pages[page] ? page : "home")));
     (pages[page] || home)(sub);
